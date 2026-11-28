@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Herramientas por máquina</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#121417">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#121417;--pn:#1c1f24;--ln:#2c3138;--tx:#e8eaed;--mu:#9aa3ad;--ac:#E8B931;--warn:#ffb36b}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 12px 8px;border-bottom:1px solid var(--ln)}
+h1{font-size:17px;margin:0 0 8px;color:var(--ac)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--ln);background:var(--pn);color:var(--tx);border-radius:999px;padding:8px 13px;font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip small{color:var(--mu);font-weight:500;margin-left:4px}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#231c00}.chip.on small{color:#4a3c00}
+.types .chip{padding:6px 11px;font-size:13px}
+#q{width:100%;margin-top:8px;background:#0d0f12;border:1px solid var(--ln);color:var(--tx);border-radius:10px;padding:9px 12px;font:inherit}
+main{padding:10px 12px 60px;max-width:900px;margin:0 auto}
+.mhead{display:flex;align-items:baseline;gap:8px;margin:6px 0 4px;flex-wrap:wrap}
+.mhead h2{margin:0;font-size:20px}.mhead span{color:var(--mu);font-size:13px}
+.note{background:#2a2410;border:1px solid #5a4a12;color:#f3dc8a;border-radius:10px;padding:8px 11px;font-size:13px;margin:6px 0 12px}
+h3{font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);margin:18px 0 6px;display:flex;align-items:center;gap:8px}
+h3 b{background:var(--pn);border:1px solid var(--ln);color:var(--tx);border-radius:999px;padding:1px 8px;font-size:12px;letter-spacing:0}
+h4{font-size:13px;color:var(--ac);margin:10px 0 6px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;cursor:pointer}
+.card:active{transform:scale(.99)}
+.code{font-weight:700;font-size:16px;word-break:break-word}
+.spec{color:var(--mu);font-size:13px;margin-top:2px}
+.hold{margin-top:7px;font-size:13px;border-top:1px dashed var(--ln);padding-top:6px}
+.hold b{color:var(--ac)}
+.warn{color:var(--warn);font-size:12px;margin-top:4px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:11px;border-radius:6px;padding:1px 6px;background:#262b32;color:var(--mu)}
+.empty{color:var(--mu);padding:30px 0;text-align:center}
+#sheet{position:fixed;inset:0;background:#000a;display:none;z-index:9;align-items:flex-end;justify-content:center}
+#sheet .box{background:var(--pn);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;border-top:3px solid var(--ac)}
+#sheet h2{margin:0 0 4px;font-size:20px}
+.row{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--ln);font-size:14px}.row span:first-child{color:var(--mu);width:110px;flex:0 0 110px}
+.buys{display:flex;gap:6px;margin-top:8px}.buys a{flex:1;text-align:center;font-size:12px;font-weight:700;border-radius:8px;padding:7px 4px;text-decoration:none;background:#262b32;color:var(--tx);border:1px solid var(--ln)}.buys a:active{background:var(--ac);color:#231c00}
+.buy{flex:1;text-align:center;background:var(--ac);color:#231c00;font-weight:700;border-radius:10px;padding:10px;text-decoration:none}
+.close{float:right;background:none;border:1px solid var(--ln);color:var(--tx);border-radius:8px;padding:4px 10px;font:inherit;cursor:pointer}
+footer{color:var(--mu);font-size:12px;text-align:center;padding:14px}
+footer a{color:var(--ac)}
+</style></head><body>
+<header>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><h1 id="ttl" style="margin:0;flex:1">🔧 Herramientas por máquina</h1><button id="lang" class="chip" style="padding:6px 12px">EN</button></div>
+  <div class="chips" id="mach"></div>
+  <div class="chips types" id="types" style="margin-top:6px"></div>
+  <input id="q" type="search">
+</header>
+<main id="list"></main>
+<footer id="foot"></footer>
+<div id="sheet"><div class="box" id="sbox"></div></div>
+<script>
+const DATA=[["CNMG544RN KC9125","Turning","IC 5/8\" · thickness 1/4\" · radius 1/16\" · ISO CNMG190616RN · RN chipbreaker","KENNAMETAL","HARDINGE"],["FC-125-N GP26EI","Cut-off","width 0.125\" (1/8\") · neutral (N) · grade GP26","TOOL-FLO","HARDINGE"],["CCGT-331","Turning","IC 3/8\" · thickness 3/16\" · radius 1/64\"","","B12-03, B12-10, B12-06"],["CCMT-331","Turning","IC 3/8\" · thickness 3/16\" · radius 1/64\"","","B12-10"],["CCMT 32.52","Turning","IC 3/8\" · thickness 5/32\" · radius 1/32\"","","HANWHA"],["CCMT 32.51","Turning","IC 3/8\" · thickness 5/32\" · radius 1/64\"","","HANWHA"],["CCMT060202","Turning","TUNGALOY (brand read from the photo) 80° rhombic (C) fine finishing · IC 1/4\" · radius 0.008\" (0.2 mm)","TUNGALOY","B12"],["CCMT060204-PST9125","Turning","TUNGALOY 80° rhombic (C) positive · IC 1/4\" (6.35 mm) · radius 1/64\" (0.4 mm)","TUNGALOY","B12"],["CNMG-432","Turning","IC 1/2\" · thickness 3/16\" · radius 1/32\"","","B12-10, HARDINGE, B12-APOYO, MAZAK, B12-06, B12-02"],["CNMG-431","Turning","IC 1/2\" · thickness 3/16\" · radius 1/64\"","","B12-10, B12-06, B12-02, B12-03, B12-APOYO, HARDINGE"],["CNMG-430","Turning","IC 1/2\" · thickness 3/16\" · sharp edge (0)","","HANWHA, B12-06"],["CNMG-332","Turning","IC 3/8\" · thickness 3/16\" · radius 1/32\"","","HARDINGE, MAZAK, B12-03, HANWHA"],["CNMG-331","Turning","IC 3/8\" · thickness 3/16\" · radius 1/64\"","","HARDINGE, B12-02, B12-06, HANWHA, MAZAK, B12-03"],["CNMG-330","Turning","IC 3/8\" · thickness 3/16\" · sharp edge (0)","","HANWHA, B12-10"],["CPGT21.51PR930","Turning","KYOCERA 80° rhombic (C) positive · ANSI 21.51 = IC 1/4\" · thickness 3/32\" · radius 1/64\" · in ISO it would be CPGT0602…","KYOCERA","B12 or Hanwha"],["DCGT-330","Turning","IC 3/8\" · thickness 3/16\" · sharp edge (0)","","B12-10, B12-06"],["DCGT 21.50.5","Turning","IC 1/4\" · thickness 3/32\" · radius 0.008\" (0.2 mm)","","B12-06"],["DCMT-220","Turning","IC 1/4\" · thickness 1/8\" · sharp edge (0)","","B12-10"],["DNMG-432","Turning","IC 1/2\" · thickness 3/16\" · radius 1/32\"","","HARDINGE"],["DNMG-431","Turning","IC 1/2\" · thickness 3/16\" · radius 1/64\"","","MAZAK, B12-06"],["DNMG-430","Turning","IC 1/2\" · thickness 3/16\" · sharp edge (0)","","B12-10, B12-06"],["TCGT080201FRJ08 J740","Turning","TUNGALOY triangle (T) positive finishing · IC 5/16\" (8 mm) · thickness 2.38 mm · radius 0.008\" (0.2 mm)","TUNGALOY","B12 or Hanwha"],["TPGN160316 KC850","Turning","KENNAMETAL triangle (T) positive 60° · IC 5/8\" (16 mm) · thickness 1/8\" (3.18 mm) · radius 1/16\" (1.6 mm)","KENNAMETAL","Mazak or Hardinge"],["VBGT-332","Turning","IC 3/8\" · thickness 3/16\" · radius 1/32\"","","HARDINGE"],["VBGT-331","Turning","IC 3/8\" · thickness 3/16\" · radius 1/64\"","","B12-10, B12-02, B12-06"],["VBGT-330","Turning","IC 3/8\" · thickness 3/16\" · sharp edge (0)","","B12-06, B12-02, B12-10, MAZAK"],["VBGT-221","Turning","IC 1/4\" · thickness 1/8\" · radius 1/64\"","","HANWHA"],["VCGT-330","Turning","IC 3/8\" · thickness 3/16\" · sharp edge (0)","","B12-10"],["VNGM-330","Turning","IC 3/8\" · thickness 3/16\" · sharp edge (0)","","HARDINGE"],["VNMG-432","Turning","IC 1/2\" · thickness 3/16\" · radius 1/32\"","","HARDINGE, MAZAK"],["VNMG-431","Turning","IC 1/2\" · thickness 3/16\" · radius 1/64\"","","MAZAK, B12-06, B12-02, B12-03, B12-10"],["VNMG-430","Turning","IC 1/2\" · thickness 3/16\" · sharp edge (0)","","B12-06, B12-03, B12-10, HARDINGE, MAZAK, B12-02"],["VNMG-332","Turning","IC 3/8\" · thickness 3/16\" · radius 1/32\"","","MAZAK, HARDINGE"],["VNMG-331","Turning","IC 3/8\" · thickness 3/16\" · radius 1/64\"","","HARDINGE, MAZAK, HANWHA"],["VNMG-330","Turning","IC 3/8\" · thickness 3/16\" · sharp edge (0)","","MAZAK"],["Cut-off 0.125\"","Cut-off","width 0.125\" = 3.17 mm","APPLITEC (also ISCAR / Tungaloy)","HARDINGE, HANWHA, MAZAK, B12-02"],["Cut-off 0.087\"","Cut-off","width 0.087\" = 2.21 mm","APPLITEC (also ISCAR / Tungaloy)","B12-06"],["Cut-off 0.08\"","Cut-off","width 0.08\" = 2.03 mm","APPLITEC (also ISCAR / Tungaloy)","HANWHA"],["Cut-off 0.07\"","Cut-off","width 0.07\" = 1.78 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK"],["Cut-off 0.06\"","Cut-off","width 0.06\" = 1.52 mm","APPLITEC (also ISCAR / Tungaloy)","B12-06"],["Cut-off 0.05\"","Cut-off","width 0.05\" = 1.27 mm","APPLITEC (also ISCAR / Tungaloy)","HANWHA"],["IC1008 1210521013-8846599","Cut-off","ISCAR PENTA · 5 points (5 edges per insert) · 1\" cut-off / grooving","ISCAR","Mazak or Hardinge"],["Groover 0.19\"","Grooving","width 0.19\" = 4.83 mm","APPLITEC (also ISCAR / Tungaloy)","B12-10"],["Groover 0.155\"","Grooving","width 0.155\" = 3.94 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK"],["Groover 0.135\"","Grooving","width 0.135\" = 3.43 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK"],["Groover 0.1277\"","Grooving","width 0.1277\" = 3.24 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK"],["Groover 0.125\"","Grooving","width 0.125\" = 3.17 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK, HARDINGE"],["Groover 0.093\"","Grooving","width 0.093\" = 2.36 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK, HARDINGE, B12-03"],["Groover 0.08\"","Grooving","width 0.08\" = 2.03 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK"],["Groover 0.0775\"","Grooving","width 0.0775\" = 1.97 mm","APPLITEC (also ISCAR / Tungaloy)","MAZAK"],["Groover 0.06\"","Grooving","width 0.06\" = 1.52 mm","APPLITEC (also ISCAR / Tungaloy)","B12-10, MAZAK, B12-06"],["Groover 0.05\"","Grooving","width 0.05\" = 1.27 mm","APPLITEC (also ISCAR / Tungaloy)","B12-10"],["Groover 0.048\"","Grooving","width 0.048\" = 1.22 mm","APPLITEC (also ISCAR / Tungaloy)","B12-10"],["Groover 0.039\"","Grooving","width 0.039\" = 0.99 mm","APPLITEC (also ISCAR / Tungaloy)","B12-10"],["Groover 0.03\"","Grooving","width 0.03\" = 0.76 mm","APPLITEC (also ISCAR / Tungaloy)","HANWHA"],["NG2062R KC5025","Grooving","KENNAMETAL Top Notch · grooving · 2062 · right hand","KENNAMETAL","B12 or Hanwha"],["NT2R  KC5010","Threading","KENNAMETAL Top Notch · threading (60° edge) · size 2 · right hand","KENNAMETAL","B12 or Hanwha"],["Threading insert for 20 TPI","Threading","thread 20 TPI","APPLITEC / Kennametal Top Notch","B12-03"],["Threading insert for #5-40","Threading","thread #5-40","APPLITEC / Kennametal Top Notch","B12-02, B12-APOYO"],["Threading insert for 5-40","Threading","thread 5-40","APPLITEC / Kennametal Top Notch","B12-03, B12-06"],["Threading insert for 4-40","Threading","thread 4-40","APPLITEC / Kennametal Top Notch","B12-10"],["Threading insert for 3-56 UNF","Threading","thread 3-56 UNF","APPLITEC / Kennametal Top Notch","B12-02"],["Threading insert for 1-14 NF","Threading","thread 1-14 NF","APPLITEC / Kennametal Top Notch","HARDINGE"],["Threading insert for 7/16-20","Threading","thread 7/16-20","APPLITEC / Kennametal Top Notch","B12-10"],["Threading insert for 3/8-16","Threading","thread 3/8-16","APPLITEC / Kennametal Top Notch","B12-03"],["Threading insert for 1/4-20","Threading","thread 1/4-20","APPLITEC / Kennametal Top Notch","B12-03"],["Threading insert for 1/4-28","Threading","thread 1/4-28","APPLITEC / Kennametal Top Notch","HANWHA"]];
+let LANG=(()=>{try{return localStorage.getItem('toolsLang')||'es'}catch(e){return 'es'}})();
+const t=(es,en)=>LANG==='es'?es:en;
+const GROUPS=[
+  {id:'b12',name:'B12s',shank:'3/8"',sc:'06',test:m=>/B12/i.test(m),note:()=>t('Las 4 B12 (02, 03, 06, 10) usan holders de 3/8" (9.52 mm). Lo que sirve en una sirve en las otras. Los CNMG, VNMG y DNMG no salen aquí: son inserts de 1/2" y no caben en un holder de 3/8".','All 4 B12s (02, 03, 06, 10) use 3/8" (9.52 mm) holders. What fits one fits the others. CNMG, VNMG and DNMG are not listed here: they are 1/2" inserts and do not fit a 3/8" holder.')},
+  {id:'hanwha',name:'Hanwha',shank:'1/2"',sc:'08',test:m=>/HANWHA/i.test(m),note:()=>t('ML20H / ML26H: holders de 1/2" (12.7 mm).','ML20H / ML26H: 1/2" (12.7 mm) holders.')},
+  {id:'hardinge',name:'Hardinge main',shank:'1"',sc:'16',test:m=>/HARDINGE/i.test(m),note:()=>t('Conquest T51S, lado del main: holders de 1". Los holders negativos llevan seat (shim) y su tornillo o pin.','Conquest T51S, main side: 1" holders. Negative holders take a seat (shim) and its screw or pin.')},
+  {id:'hsub',name:'Hardinge sub',shank:'3/4"',sc:'12',test:m=>/HARDINGE/i.test(m),note:()=>t('Lado del sub spindle: holders de 3/4" (dato tuyo). Aquí usas CNMG, VNMG y los Top Notch chicos. DNMG no lo usas en el sub.','Sub spindle side: 3/4" holders (your info). Here you use CNMG, VNMG and the small Top Notch inserts. No DNMG on the sub.')},
+  {id:'mazak',name:'Mazak',shank:'1"',sc:'16',test:m=>/MAZAK/i.test(m),note:()=>t('QT20: holders de 1", igual que la Hardinge (comparten holders).','QT20: 1" holders, same as the Hardinge (they share holders).')}];
+const TYPES=['Turning','Threading','Grooving','Cut-off'];
+const TN=k=>({Turning:t('Torneado','Turning'),Threading:t('Roscado','Threading'),Grooving:t('Ranurado','Grooving'),'Cut-off':'Cutoff'})[k];
+const SHAPE=c=>({C:t('C · rombo 80°','C · 80° diamond'),D:t('D · rombo 55°','D · 55° diamond'),V:t('V · rombo 35°','V · 35° diamond'),T:t('T · triángulo 60°','T · 60° triangle')})[c]||t('Otro','Other');
+let G='b12',T='all',Q='';
+const ins=DATA.map(([code,type,spec,brand,mach])=>({code,type,spec,brand,mach}));
+function icDigit(c){let m=c.match(/^[A-Z]{4}[\s-]?(\d)/);if(!m)return null;const s=c.replace(/^[A-Z]{4}[\s-]?/,'');
+  if(/^\d{6}/.test(s)){const mm=+s.slice(0,2);const map={6:2,9:3,12:4,16:5};return map[mm]??null;}return +m[1];}
+/* ===== holder: only verifiable ===== */
+function holderFor(it,g){const c=it.code.toUpperCase();
+  if(/^(NT2R|NG2062R)/.test(c)&&g.sc==='12')return {fam:t('Kennametal Top Notch NS (NSR / NSL) de 3/4"','Kennametal Top Notch NS (NSR / NSL), 3/4"'),ex:t('NSR123A / NSR123B son para inserts tamaño 3 (N.3R). Tus NT2R y NG2062R son tamaño 2: el holder debe terminar en 2. Revisa el número grabado.','NSR123A / NSR123B take size 3 inserts (N.3R). Your NT2R and NG2062R are size 2: the holder must end in 2. Check the engraved number.'),src:'kennametal.com / WIDIA'};
+  if(/^FC-?125/.test(c)){if(g.sc==='16')return {fam:'Tool-Flo FC (FCVOR)',ex:t('9FCR1600D (mano derecha): zanco de 1" de alto, corte máx. 0.8", Ø máx. 1.625"','9FCR1600D (right hand): 1" shank height, 0.8" max depth, 1.625" max dia'),src:'Tool-Flo (GoVets)',srcU:'https://govets.com/tool-flo-310-68394659.html'};return {tbd:true};}
+  if(it.type==='Cut-off'||it.type==='Grooving'){
+    if(/APPLITEC/i.test(it.brand)&&g.sc==='06')return {fam:'Applitec TOP-Line 730 / 740',ex:t('730-9.52 (izq) · 740-9.52 (der)','730-9.52 (left) · 740-9.52 (right)'),src:t('catálogo Applitec','Applitec catalog')};
+    if(/APPLITEC/i.test(it.brand)&&g.sc==='08')return {fam:'Applitec TOP-Line 730 / 740',ex:t('730-12.7 (izq) · 740-12.7 (der)','730-12.7 (left) · 740-12.7 (right)'),src:t('catálogo Applitec','Applitec catalog')};
+    return {tbd:true};}
+  if(it.type==='Threading')return {tbd:true};
+  const sh=c[0],cl=c[1];let fam=null,neg=false;
+  if(sh==='C'&&cl==='N'){fam='MCLN';neg=true;}else if(sh==='C'&&cl==='C')fam='SCLC';else if(sh==='C'&&cl==='P')fam='SCLP';
+  else if(sh==='D'&&cl==='N'){fam='MDJN';neg=true;}else if(sh==='D'&&cl==='C')fam='SDJC';
+  else if(sh==='V'&&cl==='N'){fam='MVJN';neg=true;}else if(sh==='V'&&cl==='B')fam='SVJB';else if(sh==='V'&&cl==='C')fam='SVJC';
+  else if(sh==='T'&&cl==='P')fam='CTGP';else if(sh==='T'&&cl==='C')fam='STGC';
+  if(!fam)return {tbd:true};
+  return {fam:fam+'R / '+fam+'L',neg,ic:icDigit(c),src:t('código ISO/ANSI estándar','standard ISO/ANSI code')};}
+/* ===== screws / hardware: only verified ===== */
+const SRC={
+  ken3:{u:'https://www.kennametal.com/us/en/products/p.1094591.html',l:()=>t('Kennametal: CCMT 3251 → tornillo MS1155 (M3.5-0.6 x 8, T15)','Kennametal: CCMT 3251 → screw MS1155 (M3.5-0.6 x 8, T15)')},
+  wid3:{u:'https://taindustrial.com/itemdetail/ERIKSN%201021343',l:()=>t('WIDIA MS1156: M3.5x0.6 T15 para CC..09T3 y DC..11T3','WIDIA MS1156: M3.5x0.6 T15 for CC..09T3 and DC..11T3')},
+  cc06:{u:'https://www.cromwell.co.uk/shop/cutting-tools/indexable-tooling-spares/m2-5-x-m4-5-insert-screw/p/IND1073248K',l:()=>t('Cromwell: tornillo M2.5 x 0.45, Torx T8 para holders SCLCR 06','Cromwell: M2.5 x 0.45 screw, Torx T8 for SCLCR 06 holders')},
+  mcln:{u:'https://sourceatlantic.ca/Product/1016678',l:()=>t('Kennametal shim ICSN433: para MCLNR124B (3/4") y MCLNR164D (1")','Kennametal shim ICSN433: for MCLNR124B (3/4") and MCLNR164D (1")')},
+  mvjn4:{u:'https://www.kennametal.com/us/en/products/p.1096291.html',l:()=>'Kennametal Kenloc MVJNR164D: lock pin KL46 · shim IVSN433'},
+  mvjn3:{u:'https://www.kennametal.com/us/en/products/p.1096286.html',l:()=>t('Kennametal Kenloc MVJNR123B: holder de 3/4" para VNMG 332','Kennametal Kenloc MVJNR123B: 3/4" holder for VNMG 332')},
+  mcln5:{u:'https://www.kennametal.com/us/en/products/p.1096072.html',l:()=>t('Kennametal Kenloc MCLNR165D (holder de 1" para CN..5)','Kennametal Kenloc MCLNR165D (1" holder for CN..5)')},
+  mcln5b:{u:'https://www.kennametal.com/us/en/products/p.1096071.html',l:()=>t('Kennametal MCLNR165C: inserts CNMG544 · lock pin KL58','Kennametal MCLNR165C: CNMG544 inserts · lock pin KL58')},
+  mcm:{u:'https://www.mcmaster.com/carbide-insert-holder-replacement-parts',l:()=>t('McMaster: usa el número de referencia grabado en tu holder para el tornillo exacto','McMaster: use the reference number engraved on your holder for the exact screw')}};
+const NEG=()=>t('No usa tornillo de insert: shim + lock pin + clamp','No insert screw: shim + lock pin + clamp');
+const KO=()=>t(' (solo holders Kennametal)',' (Kennametal holders only)');
+function screwFor(it,g){const sub=g.sc==='12',c=it.code.toUpperCase(),sh=c[0],cl=c[1],ic=icDigit(c);
+  if(it.type!=='Turning')return null;
+  if(cl==='N'){
+    if(sub){if(sh==='C'&&ic===4)return {neg:true,ok:true,txt:NEG(),ex:'Kennametal Kenloc MCLNR124B (3/4"): shim ICSN433'+KO(),src:['mcln','mcm'],q:'ICSN433 shim'};
+      if(sh==='V'&&ic===3)return {neg:true,ok:true,txt:NEG(),ex:t('Holder Kennametal Kenloc MVJNR123B (3/4") para VNMG 332','Kennametal Kenloc MVJNR123B holder (3/4") for VNMG 332'),src:['mvjn3','mcm'],q:'MVJNR123B'};return null;}
+    if(sh==='C'&&ic===5)return {neg:true,ok:true,txt:NEG(),ex:t('Holder Kennametal Kenloc MCLNR165D (1"). Lock pin KL58.','Kennametal Kenloc MCLNR165D holder (1"). Lock pin KL58.')+KO(),src:['mcln5','mcln5b','mcm'],q:'Kennametal KL58 lock pin'};
+    if(sh==='C'&&ic===4)return {neg:true,ok:true,txt:NEG(),ex:'Kennametal Kenloc MCLNR164D: shim ICSN433'+KO(),src:['mcln','mcm'],q:'ICSN433 shim'};
+    if(sh==='V'&&ic>=4)return {neg:true,ok:true,txt:NEG(),ex:'Kennametal MVJNR164D: lock pin KL46 · shim IVSN433'+KO(),src:['mvjn4','mcm'],q:'Kennametal KL46 lock pin'};
+    return null;}
+  if((sh==='C'||sh==='D')&&ic===3)return {ok:true,txt:'M3.5 x 0.6 · Torx T15',ex:'Kennametal MS1155 / WIDIA MS1156',src:['ken3','wid3'],q:'M3.5 x 0.6 torx insert screw T15'};
+  if(sh==='C'&&ic===2&&cl!=='P')return {ok:true,txt:'M2.5 x 0.45 · Torx T8',src:['cc06'],q:'M2.5 x 0.45 torx insert screw T8'};
+  return null;}
+/* ===== holders you have (verified) ===== */
+const OWN={'VBGT-221':[{name:'Sandvik CoroTurn 107 SVABR 0810K 11',info:()=>t('Zanco 8 × 10 mm (0.315" × 0.394"), mano derecha, corte a 90°. Más chico que 3/8": necesita calza para la altura de centro. Tornillo Torx Plus (llave IP).','Shank 8 × 10 mm (0.315" × 0.394"), right hand, 90° cut. Smaller than 3/8": needs a shim for center height. Torx Plus screw (IP key).'),src:'https://www.sourceatlantic.ca/Product/11805555',srcL:()=>t('Sandvik 5751414: SVABR 0810K 11-S-B1 para VBMT 110304 / VBMT 221','Sandvik 5751414: SVABR 0810K 11-S-B1 for VBMT 110304 / VBMT 221')}]};
+/* ===== where to buy the insert ===== */
+const amz=q=>'https://www.amazon.com/s?k='+encodeURIComponent(q),msc=q=>'https://www.mscdirect.com/browse/tn/?searchterm='+encodeURIComponent(q);
+const KORLOY='https://catalog.korloy.com';
+function insQ(it){if(/^FC-125/.test(it.code))return 'Tool-Flo FC125NGP26EI cutoff insert';if(/^CNMG544RN/.test(it.code))return 'Kennametal CNMG544RN KC9125';/* clean code for searching: drop grade words like KC850, J740 */let c=it.code.replace(/\s+(KC|J|PR)\w*$/i,'').trim();
+  if(/^(Cut-off|Groover)/i.test(c))c=(it.type==='Cut-off'?'cut-off insert ':'grooving insert ')+(c.match(/[\d.]+"?/)||[''])[0]+' width';
+  if(/^Threading insert for/i.test(c))c=c.replace(/^Threading insert for/i,'threading insert');return c+(/insert/i.test(c)?'':' insert');}
+function buyLinks(it,cls){const q=insQ(it),code=it.code.replace(/\s+(KC|J|PR)\w*$/i,'').trim();
+  return '<div class="'+cls+'"><a target="_blank" rel="noopener" href="'+amz(q)+'" onclick="event.stopPropagation()">Amazon</a><a target="_blank" rel="noopener" href="'+msc(q)+'" onclick="event.stopPropagation()">MSC</a><a target="_blank" rel="noopener" href="'+KORLOY+'" data-code="'+esc(code)+'" onclick="event.stopPropagation();korloy(this)">KORLOY</a></div>';}
+function korloy(a){const c=a.dataset.code;try{navigator.clipboard.writeText(c);}catch(e){}toast(t('Código copiado: '+c+' — pégalo en el buscador de KORLOY','Code copied: '+c+' — paste it in the KORLOY search'));}
+function toast(m){let e=document.getElementById('toast');if(!e){e=document.createElement('div');e.id='toast';e.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#E8B931;color:#231c00;font-weight:700;padding:9px 14px;border-radius:10px;z-index:20;max-width:90%;text-align:center;font-size:13px';document.body.append(e);}e.textContent=m;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',3200);}
+/* ===== list ===== */
+function inGroup(it,g){if(g.id==='hsub'){if(/^(NT2R|NG2062R)/i.test(it.code))return true;if(!g.test(it.mach)||!/^(CNMG|VNMG)/i.test(it.code))return false;return !holderFor(it,g).tbd;}
+  if(!g.test(it.mach))return false;if(g.id==='b12'&&/^(CNMG|VNMG|DNMG)/i.test(it.code))return false;return !holderFor(it,g).tbd;}
+function match(it){if(!Q)return true;const s=(it.code+' '+it.spec+' '+it.brand+' '+it.type+' '+TN(it.type)).toLowerCase();return Q.split(/\s+/).every(w=>s.includes(w));}
+function drawChips(){const m=document.getElementById('mach');m.innerHTML='';
+  GROUPS.forEach(g=>{const n=ins.filter(i=>inGroup(i,g)).length;const b=document.createElement('button');b.className='chip'+(g.id===G?' on':'');b.innerHTML=g.name+' <small>'+g.shank+' · '+n+'</small>';b.onclick=()=>{G=g.id;T='all';draw();scrollTo(0,0);};m.append(b);});
+  const tt=document.getElementById('types');tt.innerHTML='';const g=GROUPS.find(x=>x.id===G);
+  [['all',t('Todo','All')]].concat(TYPES.map(x=>[x,TN(x)])).forEach(([k,l])=>{const n=ins.filter(i=>inGroup(i,g)&&(k==='all'||i.type===k)).length;if(!n&&k!=='all')return;const b=document.createElement('button');b.className='chip'+(k===T?' on':'');b.innerHTML=l+' <small>'+n+'</small>';b.onclick=()=>{T=k;draw();};tt.append(b);});}
+function card(it,g){const h=holderFor(it,g),sc=screwFor(it,g),others=GROUPS.filter(x=>x!==g&&inGroup(it,x)).map(x=>x.name);
+  const d=document.createElement('div');d.className='card';
+  d.innerHTML='<div class="code">'+esc(it.code)+'</div><div class="spec">'+esc(it.spec)+'</div>'+
+    (sc?'<div class="hold">'+(sc.neg?t('Sujeción','Clamping'):t('Tornillo','Screw'))+': <b>'+esc(sc.txt)+'</b> ✓</div>':'')+
+    (OWN[it.code]?OWN[it.code].map(o=>'<div class="hold" style="color:var(--ok,#3FD18F)">✓ '+t('Tienes: ','You have: ')+'<b>'+esc(o.name)+'</b></div>').join(''):'')+
+    '<div class="hold">Holder: <b>'+esc(h.fam)+'</b>'+(h.ex?'<br><span class="spec">'+esc(h.ex)+'</span>':'')+'</div>'+
+    (others.length||it.brand?'<div class="tags">'+(it.brand?'<span class="tag">'+esc(it.brand)+'</span>':'')+others.map(o=>'<span class="tag">'+t('también ','also ')+o+'</span>').join('')+'</div>':'')+buyLinks(it,'buys');
+  d.onclick=()=>detail(it,g,h,sc);return d;}
+function draw(){document.documentElement.lang=LANG;document.getElementById('lang').textContent=LANG==='es'?'EN':'ES';
+  document.getElementById('ttl').textContent=t('🔧 Herramientas por máquina','🔧 Tools by machine');document.title=t('Herramientas por máquina','Tools by machine');
+  document.getElementById('q').placeholder=t('Buscar: CNMG, 432, cutoff…','Search: CNMG, 432, cutoff…');
+  document.getElementById('foot').innerHTML=t('Datos sacados de tus programas (pestaña Inserts de la hoja). Solo se muestra lo que se puede comprobar: familia de holder estándar ISO/ANSI o referencia del catálogo Applitec, y tornillos o piezas con fuente oficial.','Data taken from your programs (Inserts tab of the sheet). Only what can be verified is shown: standard ISO/ANSI holder family or Applitec catalog reference, and screws or parts with an official source.')+'<br><a href="https://claude.ai/artifact/M5wCHJEHbzuCmjRW8zw9m3" target="_blank" rel="noopener">'+t('Abrir la hoja de inventario →','Open the inventory sheet →')+'</a>';
+  drawChips();const g=GROUPS.find(x=>x.id===G),L=document.getElementById('list');L.innerHTML='';
+  const items=ins.filter(i=>inGroup(i,g)&&(T==='all'||i.type===T)&&match(i));
+  L.insertAdjacentHTML('beforeend','<div class="mhead"><h2>'+g.name+'</h2><span>'+t('holders de ','holders ')+g.shank+' · '+items.length+' inserts</span></div><div class="note">'+g.note()+'</div>');
+  if(!items.length){L.insertAdjacentHTML('beforeend','<div class="empty">'+t('Nada con ese filtro.','Nothing with that filter.')+'</div>');return;}
+  TYPES.forEach(tp=>{const its=items.filter(i=>i.type===tp);if(!its.length)return;L.insertAdjacentHTML('beforeend','<h3>'+TN(tp)+' <b>'+its.length+'</b></h3>');
+    if(tp==='Turning'){const by={};its.forEach(i=>{const k=SHAPE(i.code[0]);(by[k]=by[k]||[]).push(i);});
+      Object.keys(by).sort().forEach(k=>{L.insertAdjacentHTML('beforeend','<h4>'+k+'</h4>');const gr=document.createElement('div');gr.className='grid';by[k].forEach(i=>gr.append(card(i,g)));L.append(gr);});}
+    else{const gr=document.createElement('div');gr.className='grid';its.forEach(i=>gr.append(card(i,g)));L.append(gr);}});}
+function detail(it,g,h,sc){const b=document.getElementById('sbox');const used=it.mach+(g.id==='hsub'&&!/HARDINGE/i.test(it.mach)?' · Hardinge sub ('+t('dato tuyo','your info')+')':'');
+  let o='<button class="close" onclick="document.getElementById(\'sheet\').style.display=\'none\'">'+t('Cerrar','Close')+'</button><h2>'+esc(it.code)+'</h2><div class="spec">'+TN(it.type)+'</div>'+
+    row(t('Medida','Size'),spT(it.spec))+row(t('Marca','Brand'),it.brand||t('Cualquiera (código ISO/ANSI)','Any (ISO/ANSI code)'))+row(t('Máquinas','Machines'),used)+row('Holder ('+g.shank+')',h.fam)+(h.ex?row(t('Referencia','Reference'),h.ex):'')+row(t('Sale de','Source'),h.src)+(h.srcU?'<div style="font-size:13px;margin:3px 0 8px">• <a style="color:var(--ac)" target="_blank" rel="noopener" href="'+h.srcU+'">'+esc(h.ex||h.fam)+'</a></div>':'');
+  if(OWN[it.code])OWN[it.code].forEach(x=>{o+=row(t('Tu holder','Your holder'),'✓ '+x.name)+row('',x.info())+'<div style="font-size:13px;margin:3px 0 8px">• <a style="color:var(--ac)" target="_blank" rel="noopener" href="'+x.src+'">'+esc(x.srcL())+'</a></div>';});
+  if(sc){o+=row(sc.neg?t('Sujeción','Clamping'):t('Tornillo','Screw'),sc.txt+'  ✓ '+t('verificado','verified'))+(sc.ex?row(t('Parte','Part'),sc.ex):'');
+    o+='<div style="margin-top:10px;font-size:13px;color:var(--mu)">'+t('Fuentes:','Sources:')+'</div>'+sc.src.map(k=>'<div style="font-size:13px;margin:3px 0">• <a style="color:var(--ac)" target="_blank" rel="noopener" href="'+SRC[k].u+'">'+esc(SRC[k].l())+'</a></div>').join('');
+    if(sc.q)o+='<div style="font-size:13px;color:var(--mu);margin-top:10px">'+(sc.neg?t('Buscar la pieza:','Find the part:'):t('Buscar el tornillo:','Find the screw:'))+'</div><div style="display:flex;gap:8px;margin-top:6px"><a class="buy" target="_blank" rel="noopener" href="'+msc(sc.q)+'">MSC</a><a class="buy" target="_blank" rel="noopener" href="'+amz(sc.q)+'">Amazon</a></div>';}
+  o+='<div style="font-size:13px;color:var(--mu);margin-top:12px">'+t('Buscar el insert:','Find the insert:')+'</div>'+buyLinks(it,'buys');
+  b.innerHTML=o;document.getElementById('sheet').style.display='flex';}
+const row=(a,b)=>'<div class="row"><span>'+a+'</span><span>'+esc(b)+'</span></div>';
+function spT(x){if(LANG!=='es')return x;return String(x).replace(/thickness/g,'espesor').replace(/radius/g,'radio').replace(/sharp edge/g,'filo vivo').replace(/width/g,'ancho').replace(/thread/g,'rosca').replace(/right hand/g,'mano derecha').replace(/positive/g,'positivo').replace(/fine finishing/g,'acabado fino').replace(/finishing/g,'acabado').replace(/rhombic/g,'rombo').replace(/triangle/g,'triángulo').replace(/grooving/g,'ranurado').replace(/threading/g,'roscado').replace(/size/g,'tamaño').replace(/brand read from the photo/g,'marca leída de la foto').replace(/in ISO it would be/g,'en ISO sería');}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+document.getElementById('sheet').onclick=e=>{if(e.target.id==='sheet')e.target.style.display='none';};
+document.getElementById('q').oninput=e=>{Q=e.target.value.trim().toLowerCase();draw();};
+document.getElementById('lang').onclick=()=>{LANG=LANG==='es'?'en':'es';try{localStorage.setItem('toolsLang',LANG)}catch(e){}draw();};
+draw();
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script></body></html>

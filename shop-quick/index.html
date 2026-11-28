@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop Quick</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d9480f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one-screen tool with a scrolling tab strip; each tab is a small calculator or lookup table. */
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#14202b; --muted:#5a6b7b; --line:#d5dbe1;
+  --accent:#d9480f; --accent-ink:#ffffff; --good:#1b7f4b; --warn:#a15c00; --soft:#f6f8fa;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif;
+  --body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12181e; --surface:#1b232b; --ink:#e8edf1; --muted:#9aa9b6; --line:#2d3944;
+    --accent:#ff8a4c; --accent-ink:#1a1006; --good:#4cc38a; --warn:#f0b04c; --soft:#222c35; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12181e; --surface:#1b232b; --ink:#e8edf1; --muted:#9aa9b6; --line:#2d3944;
+  --accent:#ff8a4c; --accent-ink:#1a1006; --good:#4cc38a; --warn:#f0b04c; --soft:#222c35; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45}
+header{padding:14px 16px 6px;max-width:980px;margin:0 auto}
+h1{font-family:var(--display);font-size:30px;letter-spacing:.5px;margin:0;font-weight:700}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:14px;margin:0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .strip{display:flex;gap:6px;overflow-x:auto;padding:8px 16px;max-width:980px;margin:0 auto;scrollbar-width:thin}
+nav button{flex:0 0 auto;font:600 15px var(--body);padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+nav .sub2{padding-top:0}
+nav .sub2:empty{display:none}
+nav .sub2 button{font-size:14px;padding:6px 12px;border-radius:999px}
+nav .sub2 button[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+main{max-width:980px;margin:0 auto;padding:14px 16px 60px}
+section.tab{display:none}
+section.tab.on{display:block}
+h2{font-family:var(--display);font-size:26px;margin:4px 0 10px;font-weight:700;text-wrap:balance}
+h3{font-family:var(--display);font-size:20px;margin:18px 0 8px;font-weight:700}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);font-weight:500;min-width:0}
+input,select,textarea{font:500 16px var(--mono);padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);width:100%;min-width:0}
+select{font-family:var(--body)}
+textarea{font-size:14px;line-height:1.4}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:600 15px var(--body);padding:9px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px}
+.stat b{display:block;font:600 24px var(--mono);font-variant-numeric:tabular-nums}
+.stat small{color:var(--muted);font-size:12px}
+.stat small.alt{display:block;margin-top:2px}
+.pa-n{font:600 20px var(--mono)}
+.pa-t{font-weight:600;margin-top:2px}
+.pa-v{margin:6px 0 0;font-family:var(--mono);font-size:14px;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+.pa-st{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;border:1px solid var(--line)}
+.pa-ok{color:var(--good);border-color:var(--good)}
+.pa-open{color:var(--warn);border-color:var(--warn)}
+.pa-seen{color:var(--muted)}
+.note{color:var(--muted);font-size:13px;margin:8px 0 0}
+.warn{color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--surface)}
+td.n,th.n{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto;max-height:520px;border:1px solid var(--line);border-radius:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:500 13px var(--body);padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid rgba(0,0,0,.35);vertical-align:middle;margin-right:6px}
+.sw.big{width:64px;height:64px;border-radius:10px}
+.mat{display:grid;grid-template-columns:1fr;gap:6px}
+.mat dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:14px}
+.mat dt{color:var(--muted)}
+.mat dd{margin:0}
+.quiz{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;flex:1;min-width:240px}
+.opts button{font:600 16px var(--body);padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.opts button.ok{background:var(--good);color:#fff;border-color:var(--good)}
+.opts button.bad{background:#b3261e;color:#fff;border-color:#b3261e}
+pre{font:500 13px var(--mono);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;margin:8px 0 0;max-height:360px}
+svg{max-width:100%;height:auto}
+footer{max-width:980px;margin:0 auto;padding:0 16px 30px;color:var(--muted);font-size:12px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#langbtn{font:600 14px var(--body);padding:8px 12px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;white-space:nowrap;margin-top:4px}
+.sub{color:var(--muted)}
+td .sub{display:block;font-size:12px}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 7%,var(--surface))}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title">Shop <span>Quick</span></h1>
+  <p class="sub" id="sub"></p></div>
+  <button id="langbtn" type="button">Español</button>
+</header>
+<nav aria-label="Sections"><div class="strip" role="tablist" id="tabs"></div><div class="strip sub2" role="tablist" id="subtabs"></div></nav>
+<main id="main"></main>
+<footer id="foot"></footer>
+<script>
+/* ===================== DATA ===================== */
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem('tr_'+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem('tr_'+k, JSON.stringify(v)); }catch(e){} }
+};
+let lang = LS.get('lang','en');           // English is the default
+if(lang!=='es') lang='en';
+const T = (en,es)=> lang==='es' ? es : en;
+const X = (o)=> (o && typeof o==='object' && !Array.isArray(o)) ? (lang==='es'?o.es:o.en) : (Array.isArray(o)? (lang==='es'?o[1]:o[0]) : o);
+
+/* Color names: English key -> hex, Spanish label */
+const COLORS = {
+  'Blue':['#2563eb','Azul'],'Dark Blue':['#1e3a8a','Azul marino'],'Light Blue':['#7dd3fc','Azul claro'],'Aqua':['#6fd3cc','Aqua'],
+  'Red':['#dc2626','Rojo'],'Yellow':['#facc15','Amarillo'],'Orange':['#f97316','Naranja'],'Black':['#111111','Negro'],
+  'Copper':['#b87333','Cobre'],'Pink':['#f472b6','Rosa'],'Beige':['#e8dcb5','Beige'],'Gold':['#c9a227','Dorado'],
+  'Green':['#16a34a','Verde'],'Fluorescent Green':['#a3e635','Verde fluorescente'],'Brown':['#7c4a21','Café'],
+  'Purple':['#7e22ce','Morado'],'White':['#ffffff','Blanco'],'Gray':['#9ca3af','Gris'],'Silver':['#c4c8d0','Plata']
+};
+const colorName = c => lang==='es' && COLORS[c] ? COLORS[c][1] : c;
+const colorLabel = s => s ? s.split('/').map(colorName).join(' / ') : '';
+
+const Y=['Yes','Sí'], N=['No','No'];
+/* sfm: tC turning carbide, tH turning HSS, mC milling carbide, mH milling HSS, dH HSS drill; chip = feed factor.
+   col: bar-end paint color by supplier (alro = Alro Steel color-code chart; cti/mm older tables). cn = Alro variants note. */
+const MATS = [
+ {id:'12l14', n:'12L14', fam:['Free-machining steel (leaded)','Acero de corte libre (con plomo)'], comp:'C ≤0.15, Mn 0.85–1.15, S 0.26–0.35, Pb 0.15–0.35', mach:'170 %', mag:Y, ht:['No (surface case-hardening only)','No (solo cementado superficial)'], weld:['Poor','Mala'], corr:['Low (rusts)','Baja (se oxida)'], ten:['≈ 78 ksi (cold drawn)','≈ 78 ksi (estirado en frío)'], dens:'0.284 lb/in³', uses:['Screws, bushings, screw-machine parts','Tornillería, bujes, piezas de torno automático'], tip:['Short, easy chips; best choice for production.','Viruta corta y fácil; la mejor opción para producción.'], tC:700,tH:250,mC:600,mH:200,dH:130,chip:1.2,
+   col:{alro:'Red',cti:'Orange',mm:'Green'}},
+ {id:'1018', n:'1018', fam:['Low-carbon steel','Acero bajo carbono'], comp:'C 0.15–0.20, Mn 0.60–0.90', mach:'78 %', mag:Y, ht:['Case-harden only','Solo cementado'], weld:['Excellent','Excelente'], corr:['Low','Baja'], ten:['≈ 69 ksi (cold drawn)','≈ 69 ksi (estirado en frío)'], dens:'0.284 lb/in³', uses:['Shafts, pins, general welding','Ejes, pasadores, soldadura general'], tip:['Gummy: use a sharp edge and good coolant.','Pastoso: usa filo vivo y buen refrigerante.'], tC:500,tH:120,mC:450,mH:100,dH:90,chip:1.1,
+   col:{alro:'Yellow',cti:'Blue',mm:'Brown'}},
+ {id:'1117', n:'1117', fam:['Low-carbon steel, improved machinability','Acero bajo carbono, mejorado'], comp:'C 0.14–0.20, Mn 1.0–1.3, S 0.08–0.13', mach:'91 %', mag:Y, ht:['Case-harden only','Solo cementado'], weld:['Fair','Regular'], corr:['Low','Baja'], ten:['≈ 80 ksi (cold drawn)','≈ 80 ksi (estirado en frío)'], dens:'0.284 lb/in³', uses:['Case-hardened parts, shafts, bushings','Piezas cementadas, ejes, bujes'], tip:['Better finish than 1018; parts off well with TiAlN.','Mejor acabado que 1018; sirve para tronzar con TiAlN.'], tC:550,tH:150,mC:480,mH:110,dH:100,chip:1.15,
+   col:{alro:'Dark Blue',cti:'Yellow',mm:''}},
+ {id:'1045', n:'1045', fam:['Medium-carbon steel','Acero medio carbono'], comp:'C 0.43–0.50, Mn 0.60–0.90', mach:'57 %', mag:Y, ht:['Yes (quench & temper)','Sí (temple y revenido)'], weld:['Fair (preheat)','Regular (precalentar)'], corr:['Low','Baja'], ten:['≈ 90 ksi (cold drawn)','≈ 90 ksi (estirado en frío)'], dens:'0.284 lb/in³', uses:['Shafts, gears, spindles','Ejes, engranes, flechas'], tip:['Harder to cut; lower speed and a firm feed.','Más duro de cortar; baja velocidad y avance firme.'], tC:380,tH:90,mC:350,mH:80,dH:70,chip:1.0,
+   col:{alro:'Black',cti:'Red',mm:''}},
+ {id:'4140', n:['4140 (annealed)','4140 (recocido)'], fam:['Cr-Mo alloy steel','Acero aleado Cr-Mo'], comp:'C 0.38–0.43, Cr 0.8–1.1, Mo 0.15–0.25', mach:'66 %', mag:Y, ht:['Yes (quench & temper)','Sí (temple y revenido)'], weld:['Fair (preheat)','Regular (precalentar)'], corr:['Low','Baja'], ten:['≈ 95 ksi annealed; 150+ ksi hardened','≈ 95 ksi recocido; hasta 150+ ksi templado'], dens:'0.284 lb/in³', uses:['Shafts, threaded rod, tooling','Ejes, varilla roscada, herramientas'], tip:['Annealed cuts well; hardened needs carbide and low speed.','Recocido corta bien; templado necesita carburo y baja velocidad.'], tC:380,tH:80,mC:350,mH:70,dH:60,chip:0.95,
+   col:{alro:'Gold',cti:'Black',mm:'Purple'},
+   cn:['Alro 4140 variants: Gold = hot-rolled annealed & cold finished · Black/White = HT DCF/QT · Red/Gray = CF Q&T · Purple = annealed DCF · Brown/Gold = as rolled.','Variantes Alro 4140: Dorado = laminado recocido y estirado en frío · Negro/Blanco = HT DCF/QT · Rojo/Gris = CF Q&T · Morado = DCF recocido · Café/Dorado = como laminado.']},
+ {id:'52100', n:['52100 (annealed)','52100 (recocido)'], fam:['Bearing steel','Acero para rodamientos'], comp:'C 0.98–1.10, Cr 1.30–1.60', mach:'≈ 40 %', mag:Y, ht:['Yes (very hard)','Sí (muy duro)'], weld:['Poor','Mala'], corr:['Low','Baja'], ten:['≈ 100 ksi annealed','≈ 100 ksi recocido'], dens:'0.283 lb/in³', uses:['Bearings, rollers, races','Baleros, rodillos, pistas'], tip:['Abrasive: carbide insert, strong edge, steady feed.','Abrasivo: inserto de carburo, filo firme y avance constante.'], tC:300,tH:70,mC:270,mH:60,dH:50,chip:0.85, col:{alro:'Purple/Aqua',cti:'',mm:''}},
+ {id:'a2', n:['A2 / A1 (annealed)','A2 / A1 (recocido)'], fam:['Tool steel','Acero herramienta'], comp:'C 0.95–1.05, Cr 4.75–5.50, Mo 0.9–1.4 (A2)', mach:'≈ 40 %', mag:Y, ht:['Yes (air hardening)','Sí (temple al aire)'], weld:['Poor','Mala'], corr:['Low','Baja'], ten:['≈ 100 ksi annealed','≈ 100 ksi recocido'], dens:'0.284 lb/in³', uses:['Dies, punches','Matrices, punzones'], tip:['Longer cycle than 4140; keep the edge sharp.','Más tiempo de ciclo que 4140; mantén el filo afilado.'], tC:260,tH:60,mC:230,mH:50,dH:45,chip:0.8, col:{alro:'Pink',cti:'',mm:''},
+   cn:['Alro tool steel page: A-2 = Pink · A2 stress relieved = Black/Dark Blue. (A1 is not on their chart.)','Hoja de acero herramienta de Alro: A-2 = Rosa · A2 aliviado de esfuerzos = Negro/Azul marino. (A1 no aparece en su tabla.)']},
+ {id:'303', n:['303 stainless','303 inox'], fam:['Austenitic stainless (free-machining)','Inoxidable austenítico (corte libre)'], comp:'Cr 17–19, Ni 8–10, S ≥0.15', mach:'70–78 %', mag:['No (slight if cold worked)','No (leve si se trabaja en frío)'], ht:['No (work-hardens only)','No (solo endurece por trabajo)'], weld:['Poor','Mala'], corr:['Good','Buena'], ten:['≈ 90 ksi annealed','≈ 90 ksi recocido'], dens:'0.289 lb/in³', uses:['Screws, bushings, fittings','Tornillos, bujes, accesorios'], tip:['Easiest 300-series stainless to turn (416 is easier); do not use very light feeds.','El inox serie 300 más fácil de tornear (el 416 es más fácil); no uses avances muy bajos.'], tC:350,tH:100,mC:320,mH:90,dH:65,chip:0.9,
+   col:{alro:'Dark Blue',cti:'Yellow',mm:'Yellow'}},
+ {id:'304', n:['304 stainless','304 inox'], fam:['Austenitic stainless','Inoxidable austenítico'], comp:'Cr 18–20, Ni 8–10.5', mach:'45 %', mag:['No (slight if cold worked)','No (leve si se trabaja en frío)'], ht:['No (work-hardens only)','No (solo endurece por trabajo)'], weld:['Excellent','Excelente'], corr:['Good','Buena'], ten:['≈ 85 ksi annealed','≈ 85 ksi recocido'], dens:'0.289 lb/in³', uses:['Food, tanks, welded parts','Alimentos, tanques, soldadura'], tip:['Gummy and work-hardens: steady feed, never dwell in the cut.','Pega y endurece: avance constante, nunca dejes de cortar (sin dwell).'], tC:280,tH:70,mC:250,mH:60,dH:45,chip:0.8,
+   col:{alro:'Red',cti:'Copper',mm:'Blue'}, cn:['Alro 304 true bar = Red/Gold.','Alro 304 true bar = Rojo/Dorado.']},
+ {id:'316', n:['316 stainless','316 inox'], fam:['Austenitic stainless with Mo','Inoxidable austenítico con Mo'], comp:'Cr 16–18, Ni 10–14, Mo 2–3', mach:'45 %', mag:['No (slight if cold worked)','No (leve si se trabaja en frío)'], ht:['No (work-hardens only)','No (solo endurece por trabajo)'], weld:['Excellent','Excelente'], corr:['Superior (chlorides)','Superior (cloruros)'], ten:['≈ 80 ksi annealed','≈ 80 ksi recocido'], dens:'0.289 lb/in³', uses:['Marine, chemical, medical','Marino, químico, médico'], tip:['Tougher than 304: less speed, more coolant.','Más difícil que 304: menos velocidad, más refrigerante.'], tC:240,tH:60,mC:210,mH:50,dH:40,chip:0.75,
+   col:{alro:'Yellow',cti:'Black',mm:'Red'}, cn:['Alro 316L = Gray/Brown.','Alro 316L = Gris/Café.']},
+ {id:'410', n:['410 stainless','410 inox'], fam:['Martensitic stainless','Inoxidable martensítico'], comp:'Cr 11.5–13.5, C ≤0.15', mach:'54 %', mag:Y, ht:['Yes (quench & temper)','Sí (temple y revenido)'], weld:['Fair (preheat)','Regular (precalentar)'], corr:['Moderate','Moderada'], ten:['≈ 75 ksi annealed','≈ 75 ksi recocido'], dens:'0.280 lb/in³', uses:['Valves, shafts, cutlery','Válvulas, ejes, cubiertos'], tip:['Annealed cuts well; if hardened, lower the speed.','Recocido se corta bien; si está templado, baja la velocidad.'], tC:330,tH:80,mC:300,mH:70,dH:55,chip:0.85, col:{alro:'Black',cti:'',mm:''}},
+ {id:'416', n:['416 stainless','416 inox'], fam:['Martensitic stainless (free-machining)','Inoxidable martensítico (corte libre)'], comp:'Cr 12–14, S ≥0.15', mach:['85 % annealed (a few charts say 110 %)','85 % recocido (algunas tablas dicen 110 %)'], mag:Y, ht:['Yes (quench & temper)','Sí (temple y revenido)'], weld:['Poor','Mala'], corr:['Moderate','Moderada'], ten:['≈ 75 ksi annealed','≈ 75 ksi recocido'], dens:'0.280 lb/in³', uses:['Shafts, screws, gears','Ejes, tornillería, engranes'], tip:['Easiest stainless to machine (annealed, 262 HB max). Bar can also come hardened: condition T 248–302 HB or H 293–352 HB (check the cert); then lower the speed about 30–40 %. Hex bar is an interrupted cut until you are below the flats: tougher insert grade and less feed on that pass.','El inox más fácil de maquinar (recocido, 262 HB máx). La barra también puede venir templada: condición T 248–302 HB o H 293–352 HB (revisa el certificado); entonces baja la velocidad 30–40 %. La barra hexagonal es corte interrumpido hasta que pasas debajo de las caras planas: inserto de grado más tenaz y menos avance en esa pasada.'], tC:450,tH:130,mC:400,mH:110,dH:80,chip:0.95,
+   col:{alro:'Pink/Green',cti:'Beige',mm:'Pink'}, cn:['Alro 416R = Green/White.','Alro 416R = Verde/Blanco.']},
+ {id:'174', n:'17-4 PH', fam:['Precipitation-hardening stainless','Inoxidable endurecible por precipitación'], comp:'Cr 15–17.5, Ni 3–5, Cu 3–5', mach:'≈ 45 %', mag:Y, ht:['Yes (aged H900–H1150)','Sí (envejecido H900–H1150)'], weld:['Good','Buena'], corr:['Good','Buena'], ten:['≈ 150 ksi cond. A; up to 190+ ksi H900','≈ 150 ksi cond. A; hasta 190+ ksi H900'], dens:'0.282 lb/in³', uses:['Aerospace, pump shafts','Aeroespacial, ejes de bomba'], tip:['Machine in condition A and age afterwards.','Maquina en condición A y envejece después.'], tC:250,tH:60,mC:220,mH:50,dH:40,chip:0.75,
+   col:{alro:'Orange/Black',cti:'Pink',mm:''}, cn:['Alro 17-4 PH: H900 = Dark Blue/Gold · Annealed = Aqua/Silver · H1150 = Red/Aqua.','Alro 17-4 PH: H900 = Azul marino/Dorado · Recocido = Aqua/Plata · H1150 = Rojo/Aqua.']},
+ {id:'6061', n:['Aluminum 6061-T6','Aluminio 6061-T6'], fam:['Aluminum','Aluminio'], comp:'Mg 0.8–1.2, Si 0.4–0.8', mach:['Good (≈ 300 % vs steel)','Buena (≈ 300 % vs acero)'], mag:N, ht:['Yes (T6)','Sí (T6)'], weld:['Good','Buena'], corr:['Good','Buena'], ten:'≈ 45 ksi', dens:'0.098 lb/in³', uses:['Structures, molds, plate','Estructuras, moldes, placas'], tip:['High speed and feed; watch for chip welding.','Alta velocidad y avance; cuida la viruta pegada.'], tC:1200,tH:400,mC:1000,mH:300,dH:250,chip:2.0, col:{alro:'Dark Blue',cti:'',mm:''},
+   cn:['Alro 6061: Domestic = Dark Blue · other 6061 = Orange/Purple.','Alro 6061: Nacional = Azul marino · otro 6061 = Naranja/Morado.']},
+ {id:'360', n:['Brass 360','Latón 360'], fam:['Free-machining brass','Latón de corte libre'], comp:'Cu 61.5, Zn 35.5, Pb 3', mach:['100 % (reference)','100 % (referencia)'], mag:N, ht:N, weld:['Poor (braze with silver)','Mala (soldar con plata)'], corr:['Good','Buena'], ten:['≈ 58 ksi (half hard)','≈ 58 ksi (medio duro)'], dens:'0.307 lb/in³', uses:['Fittings, valves, bushings','Conexiones, válvulas, bujes'], tip:['Use zero or negative rake so the tool does not grab.','Usa ángulo de ataque cero o negativo para que no se “jale”.'], tC:800,tH:300,mC:700,mH:250,dH:250,chip:1.5, col:{alro:'Red',cti:'',mm:''},
+   cn:['Alro C360 half-hard = Red · C360 half-hard (import only) = Aqua/Pink.','Alro C360 medio duro = Rojo · C360 medio duro (solo importado) = Aqua/Rosa.']},
+ {id:'c110', n:['Copper C110','Cobre C110'], fam:['Copper','Cobre'], comp:'Cu ≥99.9', mach:['≈ 20 % (gummy)','≈ 20 % (pastoso)'], mag:N, ht:N, weld:['Good','Buena'], corr:['Good','Buena'], ten:'≈ 35 ksi', dens:'0.323 lb/in³', uses:['Electrical, thermal','Eléctrico, térmico'], tip:['Gummy: sharp polished edge, good coolant.','Pastoso: filo afilado, pulido, buen refrigerante.'], tC:400,tH:150,mC:350,mH:120,dH:80,chip:1.0, col:{alro:'Silver',cti:'',mm:''},
+   cn:['Alro copper 110: soft = Silver · 1/4 hard = Black/Silver · 1/2 hard = Pink/White.','Alro cobre 110: suave = Plata · 1/4 duro = Negro/Plata · 1/2 duro = Rosa/Blanco.']},
+ {id:'delrin', n:['Delrin (acetal)','Delrin (acetal)'], fam:['Plastic','Plástico'], comp:['Polyacetal (POM)','Poliacetal (POM)'], mach:['Excellent','Excelente'], mag:N, ht:N, weld:N, corr:['Excellent','Excelente'], ten:'≈ 10 ksi', dens:'0.051 lb/in³', uses:['Gears, bushings, insulators','Engranes, bujes, aislantes'], tip:['Sharp edge, keep it cool; cuts like butter.','Filo afilado y sin calentar; se corta como mantequilla.'], tC:600,tH:300,mC:500,mH:250,dH:250,chip:2.0, col:{alro:'',cti:'',mm:''}},
+ {id:'pc', n:['Polycarbonate','Policarbonato'], fam:['Plastic','Plástico'], comp:'PC', mach:['Good','Buena'], mag:N, ht:N, weld:N, corr:['Good','Buena'], ten:'≈ 9.5 ksi', dens:'0.043 lb/in³', uses:['Guards, windows','Protecciones, ventanas'], tip:['Melts and cracks with heat: high feed, flat or low-angle drill, peck often.','Se derrite y se agrieta con calor: avance alto, brocas de punta plana o ángulo bajo, saca la broca seguido.'], tC:500,tH:300,mC:450,mH:250,dH:200,chip:1.8, col:{alro:'',cti:'',mm:''}}
+];
+/* Bar heat-treat condition. First entry = default (annealed / as supplied, the values in MATS).
+   f = SFM factor, ff = feed factor, f:null = out of range for these tables (hard turning).
+   Hardness ranges: 416 from ASTM A582 (A 262 HB max, T 248–302, H 293–352). Factors are approximate starting points:
+   416 T/H from thyssenkrupp tkMNA (416 Ann 150 → HT 85 sfm); 17-4 H1150 from tkMNA (75 → 85 sfm); the rest rule of thumb (~250→300 HB costs ≈ 35–40 % speed). */
+const HC = {
+ '1045':[{n:['No – annealed / as rolled (default)','No – recocido / laminado (predeterminado)'],f:1,ff:1},
+         {n:['Yes – quenched & tempered, ≈ 28–32 HRC','Sí – templado y revenido, ≈ 28–32 HRC'],f:0.6,ff:0.85}],
+ '4140':[{n:['No – annealed (default)','No – recocido (predeterminado)'],f:1,ff:1},
+         {n:['Yes – pre-hard 4140 HT, ≈ 28–32 HRC','Sí – pretemplado 4140 HT, ≈ 28–32 HRC'],f:0.6,ff:0.85},
+         {n:['Yes – hardened, ≈ 35–40 HRC','Sí – templado, ≈ 35–40 HRC'],f:0.45,ff:0.75}],
+ '52100':[{n:['No – annealed (default)','No – recocido (predeterminado)'],f:1,ff:1},
+          {n:['Yes – hardened, 58–62 HRC','Sí – templado, 58–62 HRC'],f:null,ff:null}],
+ 'a2':[{n:['No – annealed (default)','No – recocido (predeterminado)'],f:1,ff:1},
+       {n:['Yes – hardened, 57–62 HRC','Sí – templado, 57–62 HRC'],f:null,ff:null}],
+ '410':[{n:['No – annealed (default)','No – recocido (predeterminado)'],f:1,ff:1},
+        {n:['Yes – hardened & tempered, ≈ 25–32 HRC','Sí – templado y revenido, ≈ 25–32 HRC'],f:0.6,ff:0.85}],
+ '416':[{n:['No – condition A, annealed, 262 HB max (default)','No – condición A, recocido, 262 HB máx (predeterminado)'],f:1,ff:1},
+        {n:['Yes – condition T, 248–302 HB (≈ 24–32 HRC)','Sí – condición T, 248–302 HB (≈ 24–32 HRC)'],f:0.6,ff:0.85},
+        {n:['Yes – condition H, 293–352 HB (≈ 31–38 HRC)','Sí – condición H, 293–352 HB (≈ 31–38 HRC)'],f:0.45,ff:0.75}],
+ '174':[{n:['No – condition A, solution treated (default)','No – condición A, solubilizado (predeterminado)'],f:1,ff:1},
+        {n:['Yes – H1150, ≈ 28–33 HRC','Sí – H1150, ≈ 28–33 HRC'],f:1.1,ff:1},
+        {n:['Yes – H900, ≈ 40–45 HRC','Sí – H900, ≈ 40–45 HRC'],f:0.65,ff:0.8}]
+};
+/* fills the condition select under a material select (prefix t / m / d); returns the chosen condition */
+function hcPick(prefix,calc){
+  const m=MATS.find(x=>x.id===$('#'+prefix+'-mat').value), L=HC[m.id], sel=$('#'+prefix+'-hc'), lab=$('#'+prefix+'-hcl');
+  if(!sel) return {f:1,ff:1,i:0};
+  if(sel.dataset.mat!==m.id){
+    sel.dataset.mat=m.id; lab.style.display=L?'':'none';
+    sel.innerHTML=L?L.map((c,i)=>`<option value="${i}">${X(c.n)}</option>`).join(''):'';
+    sel.value='0'; sel.oninput=calc;
+  }
+  if(!L) return {f:1,ff:1,i:0};
+  const i=+sel.value||0; return Object.assign({i},L[i]);
+}
+function hcNote(c){
+  if(!c.i) return '';
+  if(c.f==null) return T('Hardened tool/bearing steel: this is hard turning (CBN or ceramic inserts, light cuts). These tables do not cover it. ','Acero templado de herramienta/rodamiento: esto es torneado duro (insertos CBN o cerámicos, cortes ligeros). Estas tablas no lo cubren. ');
+  return T(`Hardened bar: SFM × ${c.f}, feed × ${c.ff} (approximate). Check the hardness on the cert. `,`Barra templada: SFM × ${c.f}, avance × ${c.ff} (aproximado). Revisa la dureza en el certificado. `);
+}
+const matName = m => X(m.n);
+
+/* Drills */
+const NUM = {1:.2280,2:.2210,3:.2130,4:.2090,5:.2055,6:.2040,7:.2010,8:.1990,9:.1960,10:.1935,11:.1910,12:.1890,13:.1850,14:.1820,15:.1800,16:.1770,17:.1730,18:.1695,19:.1660,20:.1610,21:.1590,22:.1570,23:.1540,24:.1520,25:.1495,26:.1470,27:.1440,28:.1405,29:.1360,30:.1285,31:.1200,32:.1160,33:.1130,34:.1110,35:.1100,36:.1065,37:.1040,38:.1015,39:.0995,40:.0980,41:.0960,42:.0935,43:.0890,44:.0860,45:.0820,46:.0810,47:.0785,48:.0760,49:.0730,50:.0700,51:.0670,52:.0635,53:.0595,54:.0550,55:.0520,56:.0465,57:.0430,58:.0420,59:.0410,60:.0400,61:.0390,62:.0380,63:.0370,64:.0360,65:.0350,66:.0330,67:.0320,68:.0310,69:.0292,70:.0280,71:.0260,72:.0250,73:.0240,74:.0225,75:.0210,76:.0200,77:.0180,78:.0160,79:.0145,80:.0135};
+const LET = {A:.234,B:.238,C:.242,D:.246,E:.250,F:.257,G:.261,H:.266,I:.272,J:.277,K:.281,L:.290,M:.295,N:.302,O:.316,P:.323,Q:.332,R:.339,S:.348,T:.358,U:.368,V:.377,W:.386,X:.397,Y:.404,Z:.413};
+
+
+/* Center drills (60°). Verified: #1–#5 (Little Machine Shop, McMaster). * = standard value not verified here. */
+const CD = [
+ {no:'00*',pil:.025,pilT:'0.025',body:1/8,bodyT:'1/8',oal:1+1/8,oalT:'1-1/8'},
+ {no:'0*',pil:1/32,pilT:'1/32',body:1/8,bodyT:'1/8',oal:1+1/8,oalT:'1-1/8'},
+ {no:'1',pil:3/64,pilT:'3/64',body:1/8,bodyT:'1/8',oal:1+1/4,oalT:'1-1/4'},
+ {no:'2',pil:5/64,pilT:'5/64',body:3/16,bodyT:'3/16',oal:1+7/8,oalT:'1-7/8'},
+ {no:'3',pil:7/64,pilT:'7/64',body:1/4,bodyT:'1/4',oal:2,oalT:'2'},
+ {no:'4',pil:1/8,pilT:'1/8',body:5/16,bodyT:'5/16',oal:2+1/8,oalT:'2-1/8'},
+ {no:'5',pil:3/16,pilT:'3/16',body:7/16,bodyT:'7/16',oal:2+3/4,oalT:'2-3/4'},
+ {no:'6*',pil:7/32,pilT:'7/32',body:1/2,bodyT:'1/2',oal:3,oalT:'3'},
+ {no:'7*',pil:1/4,pilT:'1/4',body:5/8,bodyT:'5/8',oal:3+1/4,oalT:'3-1/4'},
+ {no:'8*',pil:5/16,pilT:'5/16',body:3/4,bodyT:'3/4',oal:3+1/2,oalT:'3-1/2'}
+];
+
+/* Inch threads: [name, major, TPI] */
+const THREADS = [
+ ['#2-56',.0860,56],['#4-40',.1120,40],['#6-32',.1380,32],['#8-32',.1640,32],['#10-24',.1900,24],['#10-32',.1900,32],
+ ['1/4-20',.25,20],['1/4-28',.25,28],['5/16-18',.3125,18],['5/16-24',.3125,24],['3/8-16',.375,16],['3/8-24',.375,24],
+ ['7/16-14',.4375,14],['1/2-13',.5,13],['1/2-20',.5,20],['9/16-12',.5625,12],['5/8-11',.625,11],['3/4-10',.75,10],['1-8',1,8]
+];
+/* Metric threads: [name, major mm, pitch mm] */
+const MTHREADS = [
+ ['M2×0.4',2,.4],['M2.5×0.45',2.5,.45],['M3×0.5',3,.5],['M4×0.7',4,.7],['M5×0.8',5,.8],['M6×1',6,1],['M8×1.25',8,1.25],['M8×1',8,1],
+ ['M10×1.5',10,1.5],['M10×1.25',10,1.25],['M12×1.75',12,1.75],['M12×1.25',12,1.25],['M14×2',14,2],['M16×2',16,2],['M20×2.5',20,2.5]
+];
+/* Thread series (inch): names parsed into [name, major, TPI]. Numbered sizes: major = 0.060 + 0.013 × N. */
+function mkThreads(list){
+  return list.map(nm=>{
+    const i=nm.lastIndexOf('-'), tpi=+nm.slice(i+1), sz=nm.slice(0,i);
+    const D = sz[0]==='#' ? 0.060+0.013*(+sz.slice(1)) : parseNum(sz);
+    return [nm,D,tpi];
+  });
+}
+const SERIES = {
+ UNC: mkThreads(['#1-64','#2-56','#3-48','#4-40','#5-40','#6-32','#8-32','#10-24','#12-24','1/4-20','5/16-18','3/8-16','7/16-14','1/2-13','9/16-12','5/8-11','3/4-10','7/8-9','1-8','1-1/8-7','1-1/4-7','1-3/8-6','1-1/2-6']),
+ UNF: mkThreads(['#0-80','#1-72','#2-64','#3-56','#4-48','#5-44','#6-40','#8-36','#10-32','#12-28','1/4-28','5/16-24','3/8-24','7/16-20','1/2-20','9/16-18','5/8-18','3/4-16','7/8-14','1-12','1-1/8-12','1-1/4-12','1-3/8-12','1-1/2-12']),
+ UNEF: mkThreads(['#12-32','1/4-32','5/16-32','3/8-32','7/16-28','1/2-28','9/16-24','5/8-24','11/16-24','3/4-20','13/16-20','7/8-20','15/16-20','1-20','1-1/16-18','1-1/8-18','1-1/4-18','1-3/8-18','1-1/2-18']),
+ UN: mkThreads(['1-1/8-8','1-1/4-8','1-1/2-8','2-8','1/2-12','5/8-12','3/4-12','2-12','1/2-16','5/8-16','1-16','2-16'])
+};
+SERIES.UNJ = SERIES.UNC.concat(SERIES.UNF).sort((a,b)=>a[1]-b[1]||a[2]-b[2]);
+SERIES.UNS = [];                     // special diameter-pitch combinations: type your own
+/* UNM miniature (ASME B1.10M): [name, major mm, pitch mm] */
+const UNM = [['0.30 UNM',.30,.080],['0.35 UNM',.35,.090],['0.40 UNM',.40,.100],['0.45 UNM',.45,.100],['0.50 UNM',.50,.125],['0.55 UNM',.55,.125],['0.60 UNM',.60,.150],['0.70 UNM',.70,.175],['0.80 UNM',.80,.200],['0.90 UNM',.90,.225],['1.00 UNM',1.00,.250],['1.10 UNM',1.10,.250],['1.20 UNM',1.20,.250],['1.40 UNM',1.40,.300]];
+/* NPT (ASME B1.20.1): size, OD, TPI, L1 hand-tight engagement, L2 effective thread length */
+const NPTD = [['1/16',.3125,27,.1600,.2611],['1/8',.405,27,.1615,.2639],['1/4',.540,18,.2278,.4018],['3/8',.675,18,.2400,.4078],['1/2',.840,14,.3200,.5337],['3/4',1.050,14,.3390,.5457],
+  ['1',1.315,11.5,.4000,.6828],['1-1/4',1.660,11.5,.4200,.7068],['1-1/2',1.900,11.5,.4200,.7235],['2',2.375,11.5,.4360,.7565]];
+const NPT = [['1/16-27',"1/4 (.250)"],['1/8-27',"11/32 (.344) · R (.339)"],['1/4-18',"7/16 (.438)"],['3/8-18',"37/64 (.578)"],['1/2-14',"23/32 (.719)"],['3/4-14',"59/64 (.922)"],['1-11½',"1-5/32 (1.156)"]];
+
+/* G/M codes, Fanuc T-series base: [code, EN, ES] */
+const GCODES = [
+ ['G00','Rapid move','Movimiento rápido'],['G01','Linear interpolation (feed)','Interpolación lineal (avance)'],['G02','Arc clockwise','Arco horario'],['G03','Arc counter-clockwise','Arco antihorario'],
+ ['G04','Dwell (X, U or P depending on machine)','Pausa (X, U o P según máquina)'],['G10','Data input (offsets / parameters)','Ingreso de datos (offsets/parámetros)'],['G20','Inch','Pulgadas'],['G21','Millimeter','Milímetros'],
+ ['G28','Return to reference point','Retorno al punto de referencia'],['G30','Return to 2nd reference point','Retorno al 2º punto de referencia'],['G32','Constant-lead threading','Roscado a paso fijo'],
+ ['G40','Cancel tool-nose radius compensation','Cancela compensación de radio de punta'],['G41','Nose radius comp. left','Compensación de radio a la izquierda'],['G42','Nose radius comp. right','Compensación de radio a la derecha'],
+ ['G50','Coordinate system / max RPM clamp','Sistema de coordenadas / límite de RPM'],['G54-G59','Work offsets (if the machine has them)','Desplazamientos de trabajo (si la máquina los tiene)'],
+ ['G70','Finishing cycle','Ciclo de acabado'],['G71','Roughing, Z-axis (OD/ID)','Desbaste en eje Z (OD/ID)'],['G72','Roughing, X-axis (face)','Desbaste en eje X (cara)'],['G73','Pattern repeating roughing','Desbaste repetitivo de patrón'],
+ ['G74','Face grooving / pecking','Picoteo / ranurado en cara'],['G75','OD grooving / cut-off with peck','Ranurado / tronzado en OD con picoteo'],['G76','Multi-pass threading cycle','Ciclo de roscado multi-pasada'],
+ ['G80','Cancel drilling cycle','Cancela ciclo de taladrado'],['G83','Face deep-hole drilling (peck)','Taladrado profundo en cara (picoteo)'],['G84','Face tapping','Machueleado en cara'],['G85','Face boring','Mandrinado en cara'],
+ ['G87','Side drilling','Taladrado lateral'],['G88','Side rigid tapping','Machueleado rígido lateral'],['G89','Side boring','Mandrinado lateral'],
+ ['G90','OD/ID turning cycle','Ciclo de torneado OD/ID'],['G92','Threading cycle','Ciclo de roscado'],['G94','Facing cycle','Ciclo de careado'],
+ ['G96','Constant surface speed (SFM)','Velocidad de corte constante (SFM)'],['G97','Fixed RPM (cancels G96)','RPM fijas (cancela G96)'],['G98','Feed per minute','Avance por minuto'],['G99','Feed per revolution','Avance por revolución']
+];
+const MCODES = [
+ ['M00','Program stop','Paro de programa'],['M01','Optional stop','Paro opcional'],['M02','End of program','Fin de programa'],['M03','Spindle clockwise','Husillo horario'],['M04','Spindle counter-clockwise','Husillo antihorario'],
+ ['M05','Spindle stop','Paro de husillo'],['M08','Coolant on','Refrigerante encendido'],['M09','Coolant off','Refrigerante apagado'],['M19','Spindle orientation (varies)','Orientación de husillo (varía)'],
+ ['M30','End of program and rewind','Fin de programa y reinicio'],['M98','Call subprogram','Llamar subprograma'],['M99','End of subprogram / return','Fin de subprograma / regreso']
+];
+
+/* Machines. Notes are the user's own (editable, saved in the browser). */
+const MACHINES = {
+ hardinge:{n:'Hardinge Conquest T51SP',ctl:'GE Fanuc 18-T',note:['G30 is set in parameter 1241 (1242 is free).\nTwo spindles, Y axis on the sub.\nSpindle acceleration parameters are in the 40xx range.\nMax 3000 rpm: no bar feeder, the bar runs in a tube.','G30 se ajusta en el parámetro 1241 (el 1242 está libre).\nDos husillos y eje Y en el sub.\nLos parámetros de aceleración del husillo están en el rango 40xx.\nMáximo 3000 rpm: no tiene alimentador, la barra va en un tubo.']},
+ hanwha:{n:'Hanwha Swiss',ctl:'Fanuc 18i-T',note:['G75 with peck works for cut-off.\nG83 and G88 with peck: check parameter 5213 and the Q value.\n3/4" bar guide.\nTurning up to 6000 rpm. More solid than the B12s (live tooling too).','G75 con picoteo funciona para tronzar.\nG83 y G88 con picoteo: revisar el parámetro 5213 y el valor Q.\nGuía de barra de 3/4".\nTorneado hasta 6000 rpm. Más sólida que las B12 (también la motorizada).']},
+ b12:{n:'Citizen / Cincom B12',ctl:['Fanuc (≈ 1997)','Fanuc (≈ 1997)'],note:['Has a high-pressure alarm; I want the low-pressure one.\nMacro variables need the option enabled.\nTurning up to 6000 rpm. Live tool: 3000 rpm max, only for short periods (worn bearing, has play).','Tiene alarma de alta presión; quiero la de baja presión.\nPara usar variables de macro hay que habilitar la opción.\nTorneado hasta 6000 rpm. Motorizada: 3000 rpm máx, solo por ratos (valero gastado, tiene juego).']},
+ mazak:{n:'Mazak QT20',ctl:['ISO code','Código ISO'],note:['Subprograms with work shifts for several parts per bar.\nG54 gave an invalid-code alarm; try G92.','Subprogramas con desplazamientos de trabajo para varias piezas por barra.\nG54 dio alarma de código inválido; probar G92.']},
+ other:{n:['Other machine','Otra máquina'],ctl:'',note:['','']}
+};
+/* Collet / chuck open-close M-codes. st: 'f' = found online (verify), 'u' = not found (enter yours). */
+const COLLETS = {
+ hardinge:{st:'s',rows:[{sp:['Main spindle (collet)','Husillo principal (collet)'],open:'M21',close:'M22'},{sp:['Sub spindle (collet)','Sub husillo (collet)'],open:'M56',close:'M57'}],
+   src:['From your shop’s own Hardinge list (117 programs). Always add a G4 U dwell after them: open 0.5–2.0 s, close 0.5–4.0 s (4.0 in plastic). M6 opens the chuck jaws.','De tu lista de la Hardinge del taller (117 programas). Siempre pon un dwell G4 U después: abrir 0.5–2.0 s, cerrar 0.5–4.0 s (4.0 en plástico). M6 abre las mordazas del chuck.']},
+ b12:{st:'s',rows:[{sp:['Main spindle collet','Collet del husillo principal'],open:'M7',close:'M6'},{sp:['Sub spindle collet','Collet del sub husillo'],open:'M16',close:'M15'}],
+   src:['Main collet M6 / M7 is from the control manual. Sub collet M15 / M16 is NOT in the manual: it comes from your shop programs (640 and 946 uses on the B12-10). With a bar loader, put a dwell after M7. M700 opens the collet when the spindle reaches 300 RPM.','El collet principal M6 / M7 viene del manual del control. El collet del sub M15 / M16 NO está en el manual: viene de tus programas del taller (640 y 946 usos en la B12-10). Con alimentador de barra, pon un dwell después de M7. M700 abre el collet cuando el husillo llega a 300 RPM.']},
+ hanwha:{st:'s',rows:[{sp:['Main spindle (H1)','Husillo principal (H1)'],open:'M11',close:'M10'},{sp:['Sub spindle (H2)','Sub husillo (H2)'],open:'M21',close:'M20'}],
+   src:['From your shop’s own Hanwha code list. Careful: M21, M56 and M57 mean something else on the Hardinge.','De tu lista de códigos de la Hanwha del taller. Ojo: M21, M56 y M57 significan otra cosa en la Hardinge.']},
+ mazak:{st:'s',rows:[{sp:['Main chuck jaws','Mordazas del chuck principal'],open:'M6',close:'M7'}],
+   src:['From your 5 Mazak QT20 programs that already ran (O0036 and O0033 use the full cut-off + pull sequence with M6 / M7). Wait G4 U1. after each. Careful: this is the OPPOSITE of the Citizen (M6 closes, M7 opens). No sub spindle codes appear in the programs.','De tus 5 programas de la Mazak QT20 que ya corrieron (O0036 y O0033 usan la secuencia completa de tronzado + jalado con M6 / M7). Espera G4 U1. después de cada uno. Ojo: es lo CONTRARIO de la Citizen (M6 cierra, M7 abre). En los programas no aparece ningún código de sub husillo.']},
+ other:{st:'u',rows:[{sp:['Main spindle','Husillo principal'],open:'',close:''},{sp:['Sub spindle','Sub husillo'],open:'',close:''}],src:['Enter your own codes.','Anota tus propios códigos.']}
+};
+
+/* Hanwha-specific codes, from the user's own shop list: [code, EN, ES] */
+const HANWHA_G = [
+ ['G4 P…','Dwell: P is in MILLISECONDS (G4 P100 = 100 ms)','Pausa: P va en MILISEGUNDOS (G4 P100 = 100 ms)'],
+ ['G28 W0','Home / go back (sub spindle)','Regreso a home / atrás (sub husillo)'],
+ ['G32','Threading by interpolation and tapping (M103 / M104 to change rotation)','Roscado por interpolación y machueleado (M103 / M104 cambian el giro)'],
+ ['G50','W-x shifts Z zero, W+x puts it back, Y sets Y, S = RPM clamp','W-x mueve el cero Z, W+x lo regresa, Y fija Y, S = límite de RPM'],
+ ['G76','Two-block canned threading','Roscado enlatado en dos bloques'],
+ ['G88','Cross tapping with live tool (close with G80)','Machueleado transversal con herramienta viva (cierra con G80)'],
+ ['G92','Threading by pass list','Roscado por lista de pasadas'],
+ ['G150','Set the H1 work coordinate (B12: command A2 as A)','Fijar la coordenada de trabajo de H1 (B12: comandar A2 como A)'],
+ ['G300','Return to the H1 origin (B12: reposition headstock)','Regreso al origen de H1 (B12: reposicionar el cabezal)'],
+ ['G310','Return to the H2 origin (only on this machine)','Regreso al origen de H2 (solo existe en esta máquina)']
+];
+const HANWHA_M = [
+ ['M10 / M11','Close / open main collet','Cerrar / abrir collet principal'],
+ ['M20 / M21','Close / open sub collet','Cerrar / abrir collet del sub'],
+ ['M23 / M24 / M25','Live tool forward / reverse / stop','Herramienta viva adelante / reversa / paro'],
+ ['M28','Air blow','Soplado de aire'],
+ ['M29','Spindle as servo (rigid tapping)','Husillo como servo (machueleado rígido)'],
+ ['M50 / M51','Mill mode on / off on H1','Modo fresado encendido / apagado en H1'],
+ ['M56 / M57','Sync / un-sync both spindles','Sincronizar / desincronizar ambos husillos'],
+ ['M103 / M104 / M105','Sub spindle forward / reverse / stop','Sub husillo adelante / reversa / paro'],
+ ['M17 / M18','Receive the part forward / back (H2)','Recibir la pieza adelante / atrás (H2)'],
+ ['M78 / M79','Eject the part forward / back (H2)','Expulsar la pieza adelante / atrás (H2)'],
+ ['M61, M95–M97','Bar feeder (torque, feed; M97 also part counter)','Alimentador de barra (torque, avance; M97 también contador)'],
+ ['M500 / M501 / M502','Start-up wait before machining','Espera de arranque antes de maquinar'],
+ ['M549 / M550','Transfer start: H1 ready to cut off / H2 ready to pick up','Inicio de transferencia: H1 lista para tronzar / H2 lista para recoger'],
+ ['M571','H1: sub collet open and spindles synced','H1: collet del sub abierto y husillos sincronizados'],
+ ['M572','H2: sub collet closed, part gripped','H2: collet del sub cerrado, pieza agarrada'],
+ ['M590','KEY: the sub waits for the main to finish cutting','CLAVE: el sub espera a que el principal termine de cortar'],
+ ['M591 / M598','Final cut + pickup','Corte final + recogida'],
+ ['M599','End of transfer (both channels)','Fin de la transferencia (ambos canales)'],
+ ['M92000','H1 calls / coordinates the H2 program 2000','H1 llama / coordina el programa 2000 de H2']
+];
+/* Hardinge-specific codes, from the user's own shop list: [code, EN, ES] */
+const HARDINGE_G = [
+ ['G4 U…','Dwell: U is in SECONDS (G4U1.5)','Pausa: U va en SEGUNDOS (G4U1.5)'],
+ ['G28 V0 / U0','Home: V0 = sub, U0 = turret','Home: V0 = sub, U0 = torreta'],
+ ['G30 / G30 P2','Reference position; P2 = the second one','Posición de referencia; P2 = la segunda'],
+ ['G32','Single threading pass; also used for tapping (M13 / M14)','Pasada simple de rosca; también para machueleado (M13 / M14)'],
+ ['G54 / G55','Work offset: G54 main side, G55 sub side (part in the sub)','Offset de trabajo: G54 lado principal, G55 lado sub (pieza en el sub)'],
+ ['G56','Only the Y of the sub-spindle pull','Solo la Y del jalado del sub husillo'],
+ ['G74','Peck drilling (the most used cycle)','Taladrado con picoteo (el ciclo más usado)'],
+ ['G75','Grooving and cut-off by pecks','Ranurado y tronzado con picoteo'],
+ ['G76 / G92','Two-block threading / threading by pass list','Roscado en dos bloques / roscado por lista de pasadas'],
+ ['G83','Deep-hole peck drilling','Taladrado profundo con picoteo'],
+ ['G97 / G98 / G99','Fixed RPM (normal) / feed per minute / feed per rev','RPM fijas (normal) / avance por minuto / avance por rev'],
+ ['G90 / G91','Do NOT use: absolute is the default, increments use U / W','NO se usan: absoluto es el modo por defecto, incrementos con U / W']
+];
+const HARDINGE_M = [
+ ['M0','Mandatory stop (operator intervenes)','Paro obligatorio (interviene el operador)'],
+ ['M1','Optional stop','Paro opcional'],
+ ['M3 / M4 / M5','Main spindle forward / reverse / stop','Husillo principal adelante / reversa / paro'],
+ ['M6','Open jaws (chuck)','Abrir mordazas (chuck)'],
+ ['M13 / M14','Tap mode: spindle forward (in) / reverse (out)','Modo machuelo: husillo adelante (entra) / reversa (sale)'],
+ ['M21 / M22','Open / close main collet','Abrir / cerrar collet principal'],
+ ['M32 / M35','Sync both spindles / sub stop and un-sync','Sincronizar ambos husillos / paro del sub y desincronizar'],
+ ['M33 / M34','Sub spindle forward / reverse','Sub husillo adelante / reversa'],
+ ['M56 / M57','Open / close sub collet (M56 also ejects the part)','Abrir / cerrar collet del sub (M56 también expulsa la pieza)'],
+ ['M98 P1','Subprogram call: O0001 = SAFE START-END (G28V0 / G28U0 / G30W0)','Llamada a subprograma: O0001 = INICIO-FIN SEGURO (G28V0 / G28U0 / G30W0)'],
+ ['M99','Return from subprogram (M99P1111 returns to a block)','Regreso de subprograma (M99P1111 regresa a un bloque)']
+];
+const HARDINGE_RULES = [
+ 'Gripping the part while turning: M56 (open sub) first, then M32 (sync). Gripped stationary: M5 first.|Agarrar la pieza girando: primero M56 (abrir sub), luego M32 (sincronizar). Agarrar parada: primero M5.',
+ 'Sub approach is a FEED in G98, never a rapid, max 30 in/min on the final approach. M57 always carries a dwell.|La aproximación del sub es AVANCE en G98, nunca rápido, máx 30 in/min en la aproximación final. M57 siempre lleva dwell.',
+ 'Not this machine (from a mixed-in Citizen post): M2, M7, M52, M53, M87, M97, M118, G999, G113, G44. Unconfirmed (macros only): M12, M16, M25, M26, M27, M46, M47, M84, M85.|No son de esta máquina (de un post de Citizen mezclado): M2, M7, M52, M53, M87, M97, M118, G999, G113, G44. Sin confirmar (solo en macros): M12, M16, M25, M26, M27, M46, M47, M84, M85.'
+];
+/* B12-specific codes, from the user's own shop list: [code, EN, ES] */
+const B12_M = [
+ ['M6 / M7','Close / open main collet (dwell after M7 with a bar loader)','Cerrar / abrir collet principal (dwell después de M7 con alimentador)'],
+ ['M15 / M16','Close / open SUB collet (shop use, not in the manual)','Cerrar / abrir collet del SUB (uso del taller, no está en el manual)'],
+ ['M9','Cancels M108/M109. NOT coolant on this machine','Cancela M108/M109. NO es refrigerante en esta máquina'],
+ ['M52 / M53','Coolant on / off','Refrigerante encendido / apagado'],
+ ['M0 / M2','Program stop / one-cycle stop (without M2 it loops)','Paro de programa / paro de un ciclo (sin M2 repite)'],
+ ['M3 / M4 / M5','Main spindle forward / reverse / stop (max 12000 RPM)','Husillo principal adelante / reversa / paro (máx 12000 RPM)'],
+ ['M32 / M33','Parts separator forward / back','Separador de piezas adelante / atrás'],
+ ['M51','Cut-off tool break detection (T1600 sensor)','Detección de ruptura del tronzador (sensor T1600)'],
+ ['M54 / M55','Bar loader: stop feed pressure / material replace','Alimentador: parar presión de avance / reemplazar material'],
+ ['M56','Part counter +1 (on the Hardinge M56 is sub collet open!)','Contador de piezas +1 (¡en la Hardinge M56 abre el collet del sub!)'],
+ ['M98 / M99','Subprogram call (M98 P51111 = O1111 five times) / return','Llamada a subprograma (M98 P51111 = O1111 cinco veces) / regreso'],
+ ['M108','Bar loader: if bar ran out, de-burr remnant, remove it, load new bar','Alimentador: si se acabó la barra, desbarba el resto, lo saca y carga barra nueva'],
+ ['M109 Q…','Bar loader: run the given subprogram (M109 Q8000 = O8000)','Alimentador: corre el subprograma indicado (M109 Q8000 = O8000)'],
+ ['M700','Opens the collet when spindle reaches 300 RPM','Abre el collet cuando el husillo llega a 300 RPM'],
+ ['M10 / M110','B2 series: knock the part out of the sub','Serie B2: expulsar la pieza del sub'],
+ ['M23 / M24 / M25','B2 series: back spindle forward / reverse / stop (only command on the line)','Serie B2: husillo trasero adelante / reversa / paro (único comando en la línea)'],
+ ['M240 / M241','B2 series: get the part in the sub / move sub to positioning point','Serie B2: meter la pieza al sub / mover el sub al punto de posicionamiento'],
+ ['M80 / M81 / M82','B2 type VI: live cross spindles forward / reverse / stop (max 4500 RPM)','B2 tipo VI: husillos transversales vivos adelante / reversa / paro (máx 4500 RPM)'],
+ ['M28 S…','B212VI only: spindle index in degrees (M28S180)','Solo B212VI: indexado del husillo en grados (M28S180)'],
+ ['M140 / M141','B12V only: get part into sub / after cut-off position sub back and eject','Solo B12V: meter pieza al sub / tras el tronzado posicionar el sub y expulsar'],
+ ['M58 / M59 / M60','B12V only: live face tools forward / reverse / stop','Solo B12V: herramientas vivas frontales adelante / reversa / paro'],
+ ['M72 / M73','B12/20V only: air blow through the sub knock-out rod on / off','Solo B12/20V: soplado de aire por la varilla del sub encendido / apagado'],
+ ['M74 / M75','Pick-off spindle sync on / off (type V/VI)','Sincronización del husillo de recogida encendida / apagada (tipo V/VI)']
+];
+const B12_G = [
+ ['G4','Dwell, three forms: P1000 = 1 s (no decimal point), X1. = 1 s, U1. = 1 s','Pausa, tres formas: P1000 = 1 s (sin punto decimal), X1. = 1 s, U1. = 1 s'],
+ ['G25 / G26','Spindle speed change detection off / on (G25 before every T)','Detección de cambio de RPM apagada / encendida (G25 antes de cada T)'],
+ ['G50','Z0 = current Z without moving · W shifts Z zero · U shifts X · E shifts A2 · S = RPM clamp. Every G50 W needs its return','Z0 = Z actual sin mover · W mueve cero Z · U mueve cero X · E mueve A2 · S = límite de RPM. Cada G50 W necesita su regreso'],
+ ['G32 / G92','Threading by interpolation / by pass list. G92 MUST be closed with a G0 or ALARM','Roscado por interpolación / por lista de pasadas. G92 DEBE cerrarse con un G0 o ALARMA'],
+ ['G76','Two-block threading. The B12-10 writes 5-digit P/Q and angle 45: do not extrapolate, ask first','Roscado en dos bloques. La B12-10 escribe P/Q de 5 dígitos y ángulo 45: no extrapolar, preguntar primero'],
+ ['G83','Peck drilling (Q without decimal point)','Taladrado con picoteo (Q sin punto decimal)'],
+ ['G84 / M29','Rigid tapping: NOT used on the 4 machines (use G32 or G92)','Machueleado rígido: NO se usa en las 4 máquinas (usa G32 o G92)'],
+ ['G88','Cross tapping with live tool, close with G80 (B12-10 only, undocumented)','Machueleado transversal con herramienta viva, cierra con G80 (solo B12-10, no documentado)'],
+ ['G185 + G167','Front and back drilling at once; G167 waits for G185 (B12-10 only)','Taladrado frontal y trasero a la vez; G167 espera a G185 (solo B12-10)'],
+ ['G199','Back spindle feed, linear or circular (B12-10 only)','Avance del husillo trasero, lineal o circular (solo B12-10)'],
+ ['G150','Command A2 as A (G150A2 / G150A1). Do not emit on B12-2 / B12-3 without confirming','Comandar A2 como A (G150A2 / G150A1). No emitir en B12-2 / B12-3 sin confirmar'],
+ ['G300 / G999','Reposition headstock after several chuckings / finish last part in the sub','Reposicionar el cabezal tras varios agarres / terminar la última pieza en el sub']
+];
+const B12_RULES = [
+ 'Not the same on all 4: B12-10 = B2-12V/VI (proven), B12-6 = B12V (proven), B12-2 = B12I and B12-3 = B2-20V (only by elimination, NOT proven).|No son iguales las 4: B12-10 = B2-12V/VI (comprobado), B12-6 = B12V (comprobado), B12-2 = B12I y B12-3 = B2-20V (solo por eliminación, NO comprobado).',
+ 'Coordinates: X is diameter; Z0 = part face, +Z goes into the part; facing crosses center with negative X. T: four digits = tool + offset (T1111), two digits = offset only.|Coordenadas: X es diámetro; Z0 = cara de la pieza, +Z entra a la pieza; el careado cruza el centro con X negativa. T: cuatro dígitos = herramienta + offset (T1111), dos dígitos = solo offset.',
+ 'Do not emit (other dialect b312): G700, G740, G750, G762, G53, G44, G113, $1/$2, M8. Unexplained but used in production, keep as they are: M88, M123, M124, M130, M131, M14.|No emitir (dialecto b312): G700, G740, G750, G762, G53, G44, G113, $1/$2, M8. Sin explicación pero usados en producción, déjalos como están: M88, M123, M124, M130, M131, M14.'
+];
+/* Mazak QT20-specific codes, from the user's own programs that already ran: [code, EN, ES] */
+const MAZAK_M = [
+ ['M6 / M7','Open / close jaws (G4 U1. after each)','Abrir / cerrar mordazas (G4 U1. después de cada una)'],
+ ['M48 / M49','Parts catcher on / off','Recogedor de piezas encendido / apagado'],
+ ['M198 Q…','Part counter (M198Q1 on single-part jobs, Q8 on an 8-part job)','Contador de piezas (M198Q1 en trabajos de una pieza, Q8 en uno de 8 piezas)'],
+ ['M3 / M5','Spindle forward / stop','Husillo adelante / paro'],
+ ['M8','Coolant on','Refrigerante encendido'],
+ ['M0','Mandatory stop (e.g. M5, M0, pull material by hand)','Paro obligatorio (ej. M5, M0, jalar el material a mano)'],
+ ['M1','Optional stop between operations','Paro opcional entre operaciones'],
+ ['M30 / /M30','End of program; the slash skips it (block skip)','Fin de programa; la diagonal lo salta (block skip)']
+];
+const MAZAK_G = [
+ ['G18 G20 G40 G80 G97 G99','Safety line at the top of the program','Línea de seguridad al inicio del programa'],
+ ['G30 U0 W0','Home, between every operation','Home, entre cada operación'],
+ ['G28 U0','Home, X only (used before cut-off in O0132)','Home solo en X (usado antes del tronzado en O0132)'],
+ ['G4 U…','Dwell: U is in SECONDS (G4U.2 = 0.2 s)','Pausa: U va en SEGUNDOS (G4U.2 = 0.2 s)'],
+ ['G50 S…','RPM clamp, used with G96 (G50S1000, G96S90)','Límite de RPM, junto con G96 (G50S1000, G96S90)'],
+ ['G71 / G70','Roughing (G71 U R, then G71 P Q U W F) and finishing','Desbaste (G71 U R, luego G71 P Q U W F) y acabado'],
+ ['G74','Peck drilling: G74 R.01 then G74 Z Q F','Taladrado con picoteo: G74 R.01 y luego G74 Z Q F'],
+ ['G75','Grooving / cut-off with peck: G75 R.005 then G75 X P Q F','Ranurado / tronzado con picoteo: G75 R.005 y luego G75 X P Q F'],
+ ['G76','Two-block threading: G76 P030060 Q040 R10, then G76 X Z P Q R F. First P = finish passes / pullout / angle','Roscado en dos bloques: G76 P030060 Q040 R10, luego G76 X Z P Q R F. El primer P = pasadas de acabado / salida / ángulo'],
+ ['G98 / G99','Feed per minute / per revolution (G98 for the part pull)','Avance por minuto / por revolución (G98 para jalar la pieza)'],
+ ['G54','Appears once (G0 G54 X… in O0036); the other 4 programs do not use it','Aparece una vez (G0 G54 X… en O0036); los otros 4 programas no lo usan']
+];
+const MAZAK_RULES = [
+ 'Cut-off + pull sequence (O0036, O0033): G4U.2, M5, G4U.2, M6, G4U1., G98 G1 Z.01 F10 (pull), M48, M7, G4U1., G1 U.05 F2., G97 S M3, G99 G1 X0, G0 X2., M49, G30 U0 W0, M198 Q1.|Secuencia de tronzado + jalado (O0036, O0033): G4U.2, M5, G4U.2, M6, G4U1., G98 G1 Z.01 F10 (jalar), M48, M7, G4U1., G1 U.05 F2., G97 S M3, G99 G1 X0, G0 X2., M49, G30 U0 W0, M198 Q1.',
+ 'Thread P and Q in the second G76 block look like ten-thousandths of an inch (P0340 = .0340" for 18 TPI; P0213 Q0150 for M6×1). Leading zeros are optional (P410 Q117 also appears). This is inferred from the programs, not from a manual.|Los P y Q del segundo bloque de G76 parecen diezmilésimas de pulgada (P0340 = .0340" para 18 hilos; P0213 Q0150 para M6×1). Los ceros a la izquierda son opcionales (también aparece P410 Q117). Esto se deduce de los programas, no de un manual.',
+ 'Plastic jobs drill with manual pecks (G0 / G1 steps) instead of G74, and drop RPM (S200) before the finishing pass.|En plástico taladra con picoteo manual (pasos G0 / G1) en lugar de G74, y baja las RPM (S200) antes del pase de acabado.',
+ 'Typo to fix: O0036 N3 has G30UOW0 (letter O instead of zero).|Error a corregir: O0036 N3 tiene G30UOW0 (letra O en lugar de cero).'
+];
+/* ===================== PURE FUNCTIONS ===================== */
+const PI = Math.PI;
+function parseNum(s){
+  if(s==null) return NaN;
+  s=String(s).trim().replace(',','.');
+  if(!s) return NaN;
+  let m=s.match(/^(-?\d+)\s+(\d+)\/(\d+)$/);
+  if(m){ const w=+m[1]; return w + Math.sign(w||1)*(+m[2])/(+m[3]); }
+  m=s.match(/^(-?\d+)-(\d+)\/(\d+)$/);
+  if(m){ return +m[1] + (+m[2])/(+m[3]); }
+  m=s.match(/^(-?\d+)\/(\d+)$/);
+  if(m){ return (+m[1])/(+m[2]); }
+  const v=Number(s); return isNaN(v)?NaN:v;
+}
+const rpmFromSfm=(sfm,d)=> sfm*12/(PI*d);
+const sfmFromRpm=(rpm,d)=> PI*d*rpm/12;
+const drillPointLen=(d,ang)=> (d/2)/Math.tan(ang*PI/360);
+/* tap drill: major − k·%/TPI  (for metric pass pitch in mm as 1/TPI, i.e. use tapDrillP) */
+const K_CUT=0.01299, K_FORM=0.0068;
+function tapDrillP(major,pitch,pct,forming){ return major - (forming?K_FORM:K_CUT)*pct*pitch; }
+function pctFromDrillP(major,pitch,drill,forming){ return (major-drill)/((forming?K_FORM:K_CUT)*pitch); }
+function polyRadius(n,mode,v){
+  if(mode==='af') return (v/2)/Math.cos(PI/n);
+  if(mode==='ac') return v/2;
+  return v/(2*Math.sin(PI/n));
+}
+function polyPoints(n,R,cx,cy,startDeg,ccw){
+  const pts=[];
+  for(let k=0;k<n;k++){
+    const a=(startDeg + (ccw?1:-1)*360*k/n)*PI/180;
+    pts.push([cx+R*Math.cos(a), cy+R*Math.sin(a)]);
+  }
+  return pts;
+}
+function gcd(a,b){return b?gcd(b,a%b):a}
+function fracName(n,d){ const g=gcd(n,d); n/=g; d/=g; if(d===1) return String(n); const w=Math.floor(n/d), r=n%d; return (w?w+'-':'')+r+'/'+d; }
+function allDrills(){
+  const out=[];
+  for(let n=1;n<=64;n++){ out.push({name:fracName(n,64),dec:n/64,type:'frac'}); }
+  for(const k in NUM) out.push({name:'#'+k,dec:NUM[k],type:'num'});
+  for(const k in LET) out.push({name:k,dec:LET[k],type:'let'});
+  return out.sort((a,b)=>a.dec-b.dec);
+}
+function metricDrills(fine){
+  const out=[];
+  for(let i=20;i<=240;i++){ const mm=i*0.05; const tenth=Math.abs(mm*10-Math.round(mm*10))<1e-9; const half=Math.abs(mm*2-Math.round(mm*2))<1e-9;
+    if((fine!==false && mm<=12+1e-9) ? (fine?true:tenth) : half || (mm<=12+1e-9 && tenth)) out.push({name:mm.toFixed(2).replace(/0$/,'').replace(/\.$/,'')+' mm',dec:mm,type:'mm'}); }
+  return out;
+}
+function stdMetricDrills(){
+  const out=[];
+  for(let i=5;i<=100;i++){ out.push({name:(i/10).toFixed(1)+' mm',dec:i/10,type:'mm'}); }
+  for(let i=21;i<=40;i++){ out.push({name:(i/2).toFixed(1)+' mm',dec:i/2,type:'mm'}); }
+  return out;
+}
+function nearestDrills(x,list){
+  let below=null, above=null;
+  for(const d of list){
+    if(d.dec<=x+1e-9){ if(!below||d.dec>below.dec) below=d; }
+    if(d.dec>=x-1e-9){ if(!above||d.dec<above.dec) above=d; }
+  }
+  return {below,above};
+}
+function closestDrill(x,list){ let b=null,bd=1e9; for(const d of list){ const e=Math.abs(d.dec-x); if(e<bd){bd=e;b=d;} } return b; }
+const drillLabel = d => !d?'—' : (d.type==='frac'?d.name+'"':d.name);
+function typeLabel(t){ return {frac:T('Fraction','Fracción'),num:T('Number','Número'),let:T('Letter','Letra'),mm:T('Metric','Métrico')}[t]; }
+function fmt(n,d){ if(!isFinite(n)) return '—'; return Number(n).toFixed(d==null?3:d); }
+function fmt0(n){ return isFinite(n)?Math.round(n).toLocaleString('en-US'):'—'; }
+
+/* ---- UN thread data (ASME B1.1 style formulas; limits computed, not copied from a table) ---- */
+function unThread(D,n,cls){
+  const P=1/n;
+  const E=D-0.64952*P;                               // basic pitch diameter
+  const td2_2A=0.0015*Math.cbrt(D)+0.0015*Math.sqrt(D)+0.015*Math.cbrt(P*P); // class 2A PD tolerance (LE = D)
+  const ext = cls==='2A'||cls==='3A';
+  const o={P,E,H:0.86603*P,td2_2A,ext,
+    extDepth:0.61343*P,intDepth:0.54127*P,
+    minorExtBasic:D-1.2269*P, minorIntMin:D-1.08253*P};
+  if(ext){
+    const allow = cls==='2A'?0.3*td2_2A:0;
+    const tol = cls==='2A'?td2_2A:0.75*td2_2A;
+    o.allow=allow; o.pdMax=E-allow; o.pdMin=o.pdMax-tol; o.pdTol=tol;
+    const majTol=0.060*Math.pow(P,2/3);
+    o.majMax=D-allow; o.majMin=o.majMax-majTol;
+  } else {
+    const tol = cls==='2B'?1.3*td2_2A:0.975*td2_2A;
+    o.pdMin=E; o.pdMax=E+tol; o.pdTol=tol; o.majMin=D;
+  }
+  return o;
+}
+/* 3-wire measurement for 60° threads: best wire = 0.57735P, M = E + 3W − 0.86603P (no lead-angle correction) */
+function overWires(E,P,W){ return E + 3*W - 0.86603*P; }
+/* ---------- Trig helpers (pure) ---------- */
+const D2R=PI/180, R2D=180/PI;
+/* angle text -> degrees. Accepts 29.5, 29,5, "29 30", "29 30 15", 29°30'15", 29d30m15s. blank -> null, bad -> NaN */
+function parseAngle(s){
+  if(s==null) return null;
+  s=String(s).trim().toLowerCase().replace(/,/g,'.');
+  if(!s) return null;
+  const parts=s.replace(/[^0-9.\-\s]/g,' ').split(/\s+/).filter(Boolean);
+  if(!parts.length||parts.length>3) return NaN;
+  if(parts.slice(1).some(p=>p.startsWith('-'))) return NaN;
+  const nums=parts.map(Number);
+  if(nums.some(x=>!isFinite(x))) return NaN;
+  const v=Math.abs(nums[0])+(nums[1]||0)/60+(nums[2]||0)/3600;
+  return parts[0].startsWith('-')?-v:v;
+}
+function fmtDMS(a){
+  if(!isFinite(a)) return '—';
+  const neg=a<0; let t=Math.round(Math.abs(a)*36000);   // tenths of an arc-second
+  const d=Math.floor(t/36000); t-=d*36000; const m=Math.floor(t/600); t-=m*600;
+  return (neg?'-':'')+d+'° '+String(m).padStart(2,'0')+"' "+(t/10).toFixed(1).padStart(4,'0')+'"';
+}
+/* right triangle, right angle at C. a opposite A, b next to A, c hypotenuse. Give exactly 2 of a,b,c,A,B (angles in degrees). */
+function solveRight(k){
+  const have=['a','b','c','A','B'].filter(x=>k[x]!=null);
+  if(have.some(x=>!isFinite(k[x]))) return {err:'nan'};
+  if(have.length<2) return {err:'few',n:have.length,need:2};
+  if(have.length>2) return {err:'many',n:have.length,need:2};
+  if(have.some(x=>k[x]<=0)) return {err:'pos'};
+  if(k.A!=null&&k.B!=null) return {err:'angs'};
+  if((k.A!=null&&k.A>=90)||(k.B!=null&&k.B>=90)) return {err:'ang90'};
+  let a=k.a,b=k.b,c=k.c,A=k.A;
+  if(A==null&&k.B!=null) A=90-k.B;
+  if(A!=null){
+    const r=A*D2R;
+    if(a!=null){ b=a/Math.tan(r); c=a/Math.sin(r); }
+    else if(b!=null){ a=b*Math.tan(r); c=b/Math.cos(r); }
+    else { a=c*Math.sin(r); b=c*Math.cos(r); }
+  } else {
+    if(a!=null&&b!=null){ c=Math.hypot(a,b); }
+    else if(a!=null&&c!=null){ if(c<=a) return {err:'hyp'}; b=Math.sqrt((c-a)*(c+a)); }
+    else { if(c<=b) return {err:'hyp'}; a=Math.sqrt((c-b)*(c+b)); }
+    A=Math.atan2(a,b)*R2D;
+  }
+  return {a,b,c,A,B:90-A,area:a*b/2,per:a+b+c};
+}
+function triFromSides(a,b,c){
+  if(!(a+b>c&&a+c>b&&b+c>a)) return null;
+  const cl=v=>Math.max(-1,Math.min(1,v));
+  const A=Math.acos(cl((b*b+c*c-a*a)/(2*b*c)))*R2D, B=Math.acos(cl((a*a+c*c-b*b)/(2*a*c)))*R2D;
+  return {a,b,c,A,B,C:180-A-B};
+}
+/* any triangle. Give exactly 3 of a,b,c,A,B,C with at least one side. May return 2 solutions (side-side-angle case). */
+function solveTri(k){
+  const SIDES=['a','b','c'], ANGS=['A','B','C'];
+  const have=SIDES.concat(ANGS).filter(x=>k[x]!=null);
+  if(have.some(x=>!isFinite(k[x]))) return {err:'nan'};
+  if(have.length<3) return {err:'few',n:have.length,need:3};
+  if(have.length>3) return {err:'many',n:have.length,need:3};
+  if(have.some(x=>k[x]<=0)) return {err:'pos'};
+  const hs=have.filter(x=>SIDES.includes(x)), ha=have.filter(x=>ANGS.includes(x));
+  if(!hs.length) return {err:'noside'};
+  if(ha.some(x=>k[x]>=180)||ha.reduce((s,x)=>s+k[x],0)>=180) return {err:'sum'};
+  const sols=[];
+  const finish=o=>{ o.area=0.5*o.b*o.c*Math.sin(o.A*D2R); o.per=o.a+o.b+o.c; sols.push(o); };
+  if(ha.length===2){                                   // two angles + one side
+    const ang={}; ha.forEach(x=>ang[x]=k[x]);
+    ang[ANGS.find(x=>!ha.includes(x))]=180-ha.reduce((s,x)=>s+k[x],0);
+    const s=hs[0], ks=k[s]/Math.sin(ang[s.toUpperCase()]*D2R);
+    const o={A:ang.A,B:ang.B,C:ang.C};
+    SIDES.forEach(l=>o[l]=ks*Math.sin(ang[l.toUpperCase()]*D2R)); o[s]=k[s];
+    finish(o);
+  } else if(hs.length===3){                            // three sides
+    const o=triFromSides(k.a,k.b,k.c); if(!o) return {err:'tri'}; finish(o);
+  } else {                                             // two sides + one angle
+    const X=ha[0], x=X.toLowerCase();
+    if(!hs.includes(x)){                               // angle between the two sides
+      const v={a:k.a,b:k.b,c:k.c}, [s1,s2]=hs;
+      v[x]=Math.sqrt(k[s1]**2+k[s2]**2-2*k[s1]*k[s2]*Math.cos(k[X]*D2R));
+      const o=triFromSides(v.a,v.b,v.c); if(!o) return {err:'tri'}; finish(o);
+    } else {                                           // angle opposite one of the sides: may have 2 answers
+      const y=hs.find(l=>l!==x), Y=y.toUpperCase(), zl=SIDES.find(l=>l!==x&&l!==y), Z=zl.toUpperCase();
+      const sy=k[y]*Math.sin(k[X]*D2R)/k[x];
+      if(sy>1+1e-12) return {err:'nosol'};
+      const y1=Math.asin(Math.min(1,sy))*R2D;
+      (Math.abs(sy-1)<1e-12?[90]:[y1,180-y1]).forEach(Yv=>{
+        const Zv=180-k[X]-Yv; if(!(Zv>1e-9)) return;
+        const o={}; o[X]=k[X]; o[Y]=Yv; o[Z]=Zv; o[x]=k[x]; o[y]=k[y]; o[zl]=k[x]*Math.sin(Zv*D2R)/Math.sin(k[X]*D2R);
+        finish(o);
+      });
+      if(!sols.length) return {err:'nosol'};
+    }
+  }
+  return {sols};
+}
+/* ===================== UI ===================== */
+const TABS = [
+ ['materiales',()=>T('Materials','Materiales')],['torneado',()=>T('Speeds & feeds','RPM y avances')],['punta',()=>T('Drill point','Punta de broca')],['brocas',()=>T('Drill chart','Tabla de brocas')],
+ ['centro',()=>T('Center drills','Center drills')],['taps',()=>T('Taps','Machuelos')],['rosca',()=>T('Thread data','Datos de rosca')],['poligono',()=>T('Polygon','Polígono')],['trig',()=>T('Trig','Trigonometría')],['codigos',()=>T('G/M codes','Códigos G/M')],['param',()=>T('Parameters','Parámetros')],['conv',()=>T('Converter','Conversor')]
+];
+const $ = (s,r)=> (r||document).querySelector(s);
+const $$ = (s,r)=> Array.from((r||document).querySelectorAll(s));
+function h(html){ const t=document.createElement('template'); t.innerHTML=html.trim(); return t.content.firstChild; }
+function val(id){ return parseNum($('#'+id).value); }
+let curTab = 'torneado';
+
+/* Groups: most used first. Old #ids still work (each section keeps its id). */
+const GROUPS = [
+ ['feeds',()=>T('Speeds & feeds','RPM y avances'),['torneado']],
+ ['drills',()=>T('Drills','Brocas'),['brocas','punta','centro']],
+ ['threads',()=>T('Taps & threads','Machuelos y roscas'),['taps','rosca']],
+ ['mat',()=>T('Materials','Materiales'),['materiales']],
+ ['mach',()=>T('Machines','Máquinas'),['param','codigos']],
+ ['calc',()=>T('Calculators','Calculadoras'),['trig','poligono','conv']]
+];
+const groupOf = id => GROUPS.find(g=>g[2].includes(id)) || GROUPS[0];
+let lastSub = LS.get('gsub',{});
+function buildTabs(){
+  const strip=$('#tabs'); strip.innerHTML='';
+  GROUPS.forEach(([gid,label,ids])=>{
+    const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.id='g-'+gid; b.textContent=label();
+    b.addEventListener('click',()=>show(ids.includes(lastSub[gid])?lastSub[gid]:ids[0])); strip.appendChild(b);
+  });
+}
+function buildSub(g){
+  const sub=$('#subtabs'); sub.innerHTML='';
+  if(g[2].length<2) return;
+  g[2].forEach(id=>{
+    const t=TABS.find(x=>x[0]===id); if(!t) return;
+    const b=document.createElement('button'); b.type='button'; b.setAttribute('role','tab'); b.id='t-'+id; b.textContent=t[1]();
+    b.addEventListener('click',()=>show(id)); sub.appendChild(b);
+  });
+}
+function show(id){
+  if(!TABS.some(t=>t[0]===id)) id='torneado';
+  curTab=id;
+  const g=groupOf(id); lastSub[g[0]]=id; LS.set('gsub',lastSub);
+  buildSub(g);
+  $$('#tabs button').forEach(b=>b.setAttribute('aria-selected', b.id==='g-'+g[0]?'true':'false'));
+  $$('#subtabs button').forEach(b=>b.setAttribute('aria-selected', b.id==='t-'+id?'true':'false'));
+  $$('section.tab').forEach(s=>s.classList.toggle('on', s.id==='s-'+id));
+  try{ history.replaceState(null,'','#'+id);}catch(e){}
+  LS.set('tab',id);
+  const b=$('#g-'+g[0]); if(b&&b.scrollIntoView) b.scrollIntoView({inline:'center',block:'nearest'});
+}
+function applyChrome(){
+  document.documentElement.lang = lang;
+  $('#title').innerHTML = T('Shop <span>Quick</span>','Taller <span>Rápido</span>');
+  document.title = T('Shop Quick','Taller Rápido');
+  $('#sub').textContent = T('Materials, turning, drills, taps, threads, trig, codes and parameters. Inches by default.','Materiales, torneado, brocas, machuelos, cuerdas, trigonometría, códigos y parámetros. Pulgadas por defecto.');
+  $('#foot').textContent = T('Starting values come from public manuals and catalogs. Use them as a starting point and adjust for your machine, insert and experience. Bar color codes differ by supplier: always confirm with the tag or the mill cert.','Valores de arranque tomados de manuales y catálogos públicos. Son un punto de partida: ajusta con tu máquina, tu inserto y tu experiencia. Los colores de barra cambian de proveedor a proveedor; confirma siempre con la etiqueta o el certificado.');
+  const b=$('#langbtn'); b.textContent = lang==='en' ? 'Español' : 'English';
+  b.setAttribute('aria-label', lang==='en' ? 'Cambiar a español' : 'Switch to English');
+  b.title = b.getAttribute('aria-label');
+}
+function renderAll(){
+  applyChrome(); buildTabs();
+  renderMateriales(); renderTorneado(); renderPunta(); renderBrocas(); renderCentro(); renderTaps(); renderRosca(); renderPoligono(); renderTrig(); renderCodigos(); renderParam(); renderConv();
+  show(curTab);
+}
+function setLang(l){ lang=l; LS.set('lang',l); renderAll(); }
+
+/* ---------- Materials ---------- */
+let colorSet = LS.get('colorset2','alro');       // Alro is the default steel supplier
+if(!['alro','cti','mm','mine'].includes(colorSet)) colorSet='alro';
+let myColors = LS.get('mycolors',{});
+function colorOf(m){
+  if(colorSet==='mine') return myColors[m.id]||'';
+  return m.col[colorSet]||'';
+}
+function swatch(name,big){
+  const cls='sw'+(big?' big':'');
+  if(!name) return '<span class="'+cls+'" title="'+T('No data','Sin dato')+'"></span>';
+  const parts=name.split('/').map(c=>(COLORS[c]||['transparent'])[0]);
+  const bg = parts.length>1 ? 'linear-gradient(to bottom,'+parts[0]+' 50%,'+parts[1]+' 50%)' : parts[0];
+  return '<span class="'+cls+'" style="background:'+bg+'" title="'+colorLabel(name)+'"></span>';
+}
+const SUP = {alro:'Alro Steel', cti:'Chicago Tube & Iron', mm:'Metric Metal'};
+function renderMateriales(){
+  const el=$('#s-materiales');
+  el.innerHTML=`
+  <h2>${T('Materials by color','Materiales por color')}</h2>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <label style="flex:1;min-width:200px">${T('Color chart (supplier)','Tabla de colores (proveedor)')}
+        <select id="cset">
+          <option value="alro">Alro Steel (${T('default','predeterminado')})</option>
+          <option value="cti">Chicago Tube &amp; Iron</option>
+          <option value="mm">Metric Metal</option>
+          <option value="mine">${T('My supplier (editable)','Mi proveedor (editable)')}</option>
+        </select>
+      </label>
+      <label style="flex:1;min-width:200px">${T('Search material','Buscar material')}
+        <input id="msearch" type="search" placeholder="${T('303, brass, stainless…','303, latón, inox…')}" autocomplete="off">
+      </label>
+      <button class="btn" id="practice" type="button" style="align-self:flex-end">${T('Practice colors','Practicar colores')}</button>
+    </div>
+    <p class="note warn">${T('Each supplier uses different colors (for example, 1018 is Yellow at Alro, Blue at one table and Brown at another). Use your supplier’s chart.','Cada proveedor usa colores distintos (por ejemplo, 1018 es amarillo en Alro, azul en una tabla y café en otra). Usa la tabla de tu proveedor.')}</p>
+    <p class="note" id="csrc"></p>
+  </div>
+  <div id="quiz"></div>
+  <div id="mlist"></div>`;
+  $('#cset').value=colorSet;
+  $('#cset').addEventListener('change',e=>{colorSet=e.target.value;LS.set('colorset2',colorSet);$('#quiz').innerHTML='';drawMats();});
+  $('#msearch').addEventListener('input',drawMats);
+  $('#practice').addEventListener('click',startQuiz);
+  drawMats();
+}
+function drawMats(){
+  const q=($('#msearch').value||'').toLowerCase().trim();
+  const box=$('#mlist'); box.innerHTML='';
+  $('#csrc').textContent = colorSet==='alro'
+    ? T('Source: Alro Steel “Metal Color Codes” PDF (bar paint colors; pages dated 2016–2025). Two-color chips show top / bottom color. Alro can change codes without notice.','Fuente: PDF “Metal Color Codes” de Alro Steel (colores de pintura de barra; hojas fechadas 2016–2025). Los círculos de dos colores muestran color de arriba / abajo. Alro puede cambiar los códigos sin aviso.')
+    : (colorSet==='mine' ? T('Pick the color your supplier paints on each material; it is saved in this browser.','Elige el color que tu proveedor pinta en cada material; se guarda en este navegador.')
+    : T('Older table values (not re-checked in this version).','Valores de una tabla anterior (no re-verificados en esta versión).'));
+  MATS.filter(m=>!q||(matName(m)+' '+X(m.fam)+' '+X(m.uses)+' '+m.id).toLowerCase().includes(q)).forEach(m=>{
+    const c=colorOf(m);
+    let colorCell;
+    if(colorSet==='mine'){
+      colorCell=`<label style="min-width:140px">${T('Color (my supplier)','Color (mi proveedor)')}<select data-mat="${m.id}"><option value="">${T('No data','Sin dato')}</option>${Object.keys(COLORS).map(k=>`<option value="${k}" ${k===c?'selected':''}>${colorName(k)}</option>`).join('')}</select></label>`;
+    } else {
+      colorCell=`<div><b>${c?colorLabel(c):T('No data in this chart','Sin dato en esta tabla')}</b></div>`;
+    }
+    const note = (colorSet==='alro' && m.cn) ? `<p class="note" style="margin:6px 0 0">${X(m.cn)}</p>` : '';
+    const card=h(`<div class="card mat">
+      <div class="row" style="gap:12px;align-items:center">
+        <span id="sw-${m.id}">${swatch(c,true)}</span>
+        <div style="flex:1;min-width:160px"><h3 style="margin:0">${matName(m)}</h3><div class="sub">${X(m.fam)}</div></div>
+        ${colorCell}
+      </div>${note}
+      <dl>
+        <dt>${T('Composition','Composición')}</dt><dd>${X(m.comp)}</dd>
+        <dt>${T('Machinability','Maquinabilidad')}</dt><dd>${X(m.mach)}</dd>
+        <dt>${T('Magnetic','Magnético')}</dt><dd>${X(m.mag)}</dd>
+        <dt>${T('Heat-treatable','Endurece con temple')}</dt><dd>${X(m.ht)}</dd>
+        ${HC[m.id]?`<dt>${T('Can come as','Puede venir')}</dt><dd>${HC[m.id].map(c=>X(c.n).replace(/ \((default|predeterminado)\)/,'')).join('<br>')}<br><span class="sub">${T('Speeds & feeds tab: pick it under “Bar already heat treated?”','Pestaña RPM y avances: elígelo en “¿La barra ya viene templada?”')}</span></dd>`:''}
+        <dt>${T('Weldable','Soldable')}</dt><dd>${X(m.weld)}</dd>
+        <dt>${T('Corrosion','Corrosión')}</dt><dd>${X(m.corr)}</dd>
+        <dt>${T('Strength','Resistencia')}</dt><dd>${X(m.ten)}</dd>
+        <dt>${T('Density','Densidad')}</dt><dd>${m.dens}</dd>
+        <dt>${T('Uses','Usos')}</dt><dd>${X(m.uses)}</dd>
+        <dt>${T('Shop tip','Tip de taller')}</dt><dd>${X(m.tip)}</dd>
+      </dl></div>`);
+    box.appendChild(card);
+  });
+  $$('select[data-mat]',box).forEach(s=>s.addEventListener('change',e=>{
+    myColors[e.target.dataset.mat]=e.target.value; LS.set('mycolors',myColors);
+    const m=MATS.find(x=>x.id===e.target.dataset.mat);
+    $('#sw-'+m.id).innerHTML=swatch(e.target.value,true);
+  }));
+  if(!box.children.length) box.innerHTML='<p class="note">'+T('No results.','Sin resultados.')+'</p>';
+}
+let score={ok:0,n:0};
+function startQuiz(){
+  const pool=MATS.filter(m=>colorOf(m));
+  const box=$('#quiz');
+  if(pool.length<4){ box.innerHTML='<div class="card"><p class="note">'+T('You need at least 4 materials with a color in this chart.','Necesitas al menos 4 materiales con color en esta tabla.')+'</p></div>'; return; }
+  const m=pool[Math.floor(Math.random()*pool.length)];
+  const same=pool.filter(x=>x.id!==m.id && colorOf(x)===colorOf(m));
+  const wrong=pool.filter(x=>colorOf(x)!==colorOf(m)).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[m,...wrong].sort(()=>Math.random()-.5);
+  box.innerHTML=`<div class="card"><div class="quiz">${swatch(colorOf(m),true)}
+    <div class="opts" id="opts">${opts.map(o=>`<button type="button" data-id="${o.id}">${matName(o)}</button>`).join('')}</div></div>
+    <p class="note" id="qres">${T('Which material is it?','¿Qué material es?')} ${T('Score','Aciertos')}: ${score.ok}/${score.n}</p>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="qnext" type="button">${T('Another color','Otro color')}</button></div></div>`;
+  $$('#opts button').forEach(b=>b.addEventListener('click',()=>{
+    const good=b.dataset.id===m.id; score.n++; if(good) score.ok++;
+    $$('#opts button').forEach(x=>{ x.disabled=true; if(x.dataset.id===m.id) x.classList.add('ok'); });
+    if(!good) b.classList.add('bad');
+    const also = same.length ? ' '+T('(Same color: ','(Mismo color: ')+same.map(matName).join(', ')+')' : '';
+    $('#qres').textContent=(good?T('Correct. ','Correcto. '):T('It was ','Era ')+matName(m)+'. ')+also+' '+T('Score','Aciertos')+': '+score.ok+'/'+score.n;
+  }));
+  $('#qnext').addEventListener('click',startQuiz);
+}
+
+/* ---------- Turning & milling ---------- */
+function matOptions(){ return MATS.map(m=>`<option value="${m.id}">${matName(m)}</option>`).join(''); }
+const OPS=()=>({
+  desbaste:{label:T('Roughing','Desbaste'),sfm:1.0},
+  acabado:{label:T('Finishing','Acabado'),sfm:1.15},
+  tronzado:{label:T('Cut-off','Tronzado'),sfm:0.75},
+  rosca:{label:T('Threading','Roscado'),sfm:0.7}
+});
+/* ---------- Speeds & feeds: machine, cutting fluid, bar stickout ----------
+   Machines: the shop's own numbers. "verify" = not confirmed yet, the user types the real one. */
+const SFM_MACH = {
+ hardinge:{n:'Hardinge T51SP',type:'conv',rpm:3000,live:3000,liveVerify:true,
+   tip:['Conventional. 3000 rpm max: no bar feeder, the bar runs in a tube. The sub spindle can grip the part. Live tool max not confirmed.','Convencional. 3000 rpm máx: sin alimentador, la barra va en un tubo. El subhusillo puede agarrar la pieza. Máx de la motorizada sin confirmar.']},
+ mazak:{n:'Mazak QT20',type:'conv',rpm:4000,live:0,verify:true,
+   tip:['Conventional. Max RPM not confirmed: QT20s are listed from 3000 to 5000 rpm. Type yours.','Convencional. RPM máx sin confirmar: las QT20 aparecen de 3000 a 5000 rpm. Escribe la tuya.']},
+ b12:{n:'Citizen B12',type:'swiss',rpm:6000,live:3000,
+   tip:['Swiss. Turning up to 6000 rpm. Live tool 3000 rpm max, only for short periods (worn bearing, has play).','Suizo. Torneado hasta 6000 rpm. Motorizada 3000 rpm máx, solo por ratos (valero gastado, tiene juego).']},
+ hanwha:{n:'Hanwha ML20H / ML26H',type:'swiss',rpm:6000,live:4000,liveVerify:true,
+   tip:['Swiss. Turning up to 6000 rpm. More solid than the B12. Live tool max not confirmed (4000 is a guess).','Suizo. Torneado hasta 6000 rpm. Más sólida que la B12. Máx de la motorizada sin confirmar (4000 es estimado).']},
+ oconv:{n:['Other conventional lathe','Otro torno convencional'],type:'conv',rpm:3000,live:3000,tip:['Type the max RPM of your machine.','Escribe las RPM máx de tu máquina.']},
+ oswiss:{n:['Other Swiss lathe','Otro torno suizo'],type:'swiss',rpm:6000,live:4000,tip:['Type the max RPM of your machine.','Escribe las RPM máx de tu máquina.']}
+};
+/* Cutting fluid: SFM factor vs. the tables (tables assume plenty of water-soluble coolant).
+   Water carries heat away about twice as well as oil; little volume = more heat and smoke. Approximate. */
+const FLUIDS = {
+ oilthin:{n:['Oil – thin stream','Aceite – chorro delgado'],f:0.85},
+ oilflood:{n:['Oil – plenty (flood)','Aceite – abundante'],f:0.95},
+ water:{n:['Water-soluble coolant – flood','Refrigerante soluble en agua – abundante'],f:1.0},
+ dry:{n:['Dry / air only','En seco / solo aire'],f:0.75}
+};
+const SMOKE_F = 0.87;   // "it smokes": SFM −13 %
+/* Specific cutting force kc1 (N/mm², for 1 mm chip, 0° rake) and mc (ISCAR / Sandvik groups), E (psi).
+   Plastics and copper: rough estimates. */
+const PHYS = {
+ '12l14':[1350,.21,29e6],'1018':[1350,.21,29e6],'1117':[1350,.21,29e6],'1045':[1500,.22,29e6],
+ '4140':[1775,.24,29.7e6],'52100':[1775,.24,29e6],'a2':[1950,.25,29e6],
+ '303':[2150,.20,28e6],'304':[2150,.20,28e6],'316':[2150,.20,28e6],'410':[1875,.21,29e6],'416':[1875,.21,29e6],'174':[2150,.20,28.5e6],
+ '6061':[700,.25,10e6],'360':[700,.27,14e6],'c110':[1000,.25,17e6],'delrin':[250,.20,0.4e6],'pc':[250,.20,0.34e6]
+};
+/* Beam factor k in δ = F·L³ / (k·E·I): collet only = cantilever (3); tailstock = fixed + pinned, worst spot (≈102);
+   sub spindle gripping = fixed both ends, middle (192). */
+const SUPK = {none:3, tail:102, sub:192};
+let sfMach = LS.get('sfmach','hardinge'); if(!SFM_MACH[sfMach]) sfMach='hardinge';
+let fluid = LS.get('fluid','oilthin'); if(!FLUIDS[fluid]) fluid='oilthin';
+let smoke = !!LS.get('smoke',false);
+let latheType = SFM_MACH[sfMach].type;
+const MCH = ()=>SFM_MACH[sfMach];
+const fluidF = ()=>FLUIDS[fluid].f*(smoke?SMOKE_F:1);
+function fluidNote(){
+  const oil = fluid.startsWith('oil');
+  return (oil?T('If it smokes: first give it more oil and aim the stream right at the cut. If it still smokes, press “It smokes” (SFM −13 %). ','Si hace humo: primero dale más aceite y apunta el chorro justo al corte. Si sigue, presiona “Hace humo” (SFM −13 %). '):'')
+    + (fluid==='dry'?T('Dry: SFM × 0.75. ','En seco: SFM × 0.75. '):'');
+}
+function turnFeedSwiss(op,d){
+  if(op==='desbaste'||op==='acabado') return [.001,.003];   // shop practice: one pass, fine finish, .001-.003
+  if(op==='tronzado') return d<0.25?[.0005,.0012]: d<0.5?[.0008,.0015]:[.001,.002];
+  return null;
+}
+function turnFeed(op,d,mat,tpi){
+  let r;
+  if(latheType==='swiss' && op!=='rosca'){ r=turnFeedSwiss(op,d); const f=mat.chip>=1.5?1:(mat.chip<0.9?0.85:1); return [r[0]*f,r[1]*f]; }
+  if(op==='desbaste') r = [.007,.018];   // shop practice on the conventional lathes
+  else if(op==='acabado') r=[.0015,.004];
+  else if(op==='tronzado') r = d<0.5?[.0008,.002]: d<1?[.001,.003]:[.002,.005];
+  else return tpi?[1/tpi,1/tpi]:null;
+  const f = mat.chip>=1.5?1:(mat.chip<0.9?0.85:1);
+  return [r[0]*f,r[1]*f];
+}
+/* Cutting force (lbf): Fc = kc · f · ap,  kc = kc1 · hm^-mc  (hm ≈ f, in mm). */
+function cutForce(ph,f,ap,kmul){ const hm=Math.max(f*25.4,0.01); return ph[0]*Math.pow(hm,-ph[1])*145.04*kmul*f*ap; }
+const radialRatio = ap => ap<=0.015?0.8:0.5;   // light cuts on the nose radius push harder sideways
+function deflect(F,L,D,E,k){ const I=Math.PI*Math.pow(D,4)/64; return F*Math.pow(L,3)/(k*E*I); }
+let tmode='torno';
+function machOptions(){ return Object.keys(SFM_MACH).map(k=>`<option value="${k}"${k===sfMach?' selected':''}>${X(SFM_MACH[k].n)}</option>`).join(''); }
+function renderTorneado(){
+  const el=$('#s-torneado');
+  el.innerHTML=`
+  <h2>${T('Speeds & feeds','RPM y avances')}</h2>
+  <div class="card" id="sf-top"><div class="grid">
+    <label>${T('Machine','Máquina')}<select id="sf-mach">${machOptions()}</select></label>
+    <label>${T('Cutting fluid','Refrigerante')}<select id="sf-fluid">${Object.keys(FLUIDS).map(k=>`<option value="${k}"${k===fluid?' selected':''}>${X(FLUIDS[k].n)}</option>`).join('')}</select></label>
+    <div style="display:flex;align-items:flex-end"><button type="button" class="chip" style="white-space:nowrap;padding:9px 12px" id="sf-smoke" aria-pressed="${smoke}">${T('It smokes: SFM −13 %','Hace humo: SFM −13 %')}</button></div>
+  </div><p class="note" id="sf-tip"></p></div>
+  <div class="row" style="margin-bottom:10px"><div class="chips" id="tmode">
+    <button class="chip" data-m="torno" type="button">${T('Turning','Torneado')}</button>
+    <button class="chip" data-m="fresa" type="button">${T('Milling (live tool)','Fresado (motorizada)')}</button>
+    <button class="chip" data-m="broca" type="button">${T('Drilling','Taladrado')}</button></div></div>
+  <div id="tpane"></div>`;
+  $$('#tmode .chip').forEach(c=>c.addEventListener('click',()=>{ tmode=c.dataset.m; drawT(tmode); }));
+  $('#sf-mach').addEventListener('input',()=>{ sfMach=$('#sf-mach').value; LS.set('sfmach',sfMach); latheType=MCH().type; applyMach(true); });
+  $('#sf-fluid').addEventListener('input',()=>{ fluid=$('#sf-fluid').value; LS.set('fluid',fluid); recalcT(); });
+  $('#sf-smoke').addEventListener('click',()=>{ smoke=!smoke; LS.set('smoke',smoke); $('#sf-smoke').setAttribute('aria-pressed',String(smoke)); recalcT(); });
+  drawT(tmode);
+}
+function machTip(){ const el=$('#sf-tip'); if(el) el.textContent=X(MCH().tip||['','']); }
+function recalcT(){ if(tmode==='torno') calcTurn(); else if(tmode==='fresa') calcMill(); else calcDrill(); }
+/* Machine changed: put its limits in the max fields and switch the stickout field between collet / guide bushing. */
+function applyMach(changed){
+  const m=MCH(); machTip();
+  if(tmode==='torno'){
+    $('#t-max').value=m.rpm;
+    $('#t-stl').firstChild.textContent = latheType==='swiss'?T('Guide bushing to cut (in)','Del buje guía al corte (in)'):T('Bar out of the collet (in)','Barra salida del collet (in)');
+    if(changed) $('#t-stick').value = latheType==='swiss'?'0.10':'1.00';
+  } else if(tmode==='fresa'){
+    $('#m-max').value = m.live||'';
+  } else {
+    $('#d-max').value = $('#d-where').value==='live' ? (m.live||'') : m.rpm;
+  }
+  recalcT();
+}
+function drawT(mode){
+  $$('#tmode .chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===mode?'true':'false'));
+  const p=$('#tpane'), ops=OPS(), m=MCH();
+  if(mode==='torno'){
+    p.innerHTML=`<div class="card">
+    <div class="grid">
+      <label>${T('Material','Material')}<select id="t-mat">${matOptions()}</select></label><label id="t-hcl">${T('Bar already heat treated?','¿La barra ya viene templada?')}<select id="t-hc"></select></label>
+      <label>${T('Tool','Herramienta')}<select id="t-tool"><option value="c">${T('Carbide','Carburo')}</option><option value="h">HSS</option></select></label>
+      <label>${T('Operation','Operación')}<select id="t-op">${Object.keys(ops).map(k=>`<option value="${k}">${ops[k].label}</option>`).join('')}</select></label>
+      <label>${T('Start Ø (in)','Ø inicial (in)')}<input id="t-d1" inputmode="decimal" value="0.500"></label>
+      <label>${T('End Ø (in)','Ø final (in)')}<input id="t-d2" inputmode="decimal" value="0.300"></label>
+      <label>${T('Cut length (in)','Largo de corte (in)')}<input id="t-len" inputmode="decimal" value="0.5"></label>
+      <label id="t-stl">${latheType==='swiss'?T('Guide bushing to cut (in)','Del buje guía al corte (in)'):T('Bar out of the collet (in)','Barra salida del collet (in)')}<input id="t-stick" inputmode="decimal" value="${latheType==='swiss'?'0.10':'1.00'}"></label>
+      <label>${T('Support at the end','Soporte en la punta')}<select id="t-sup"><option value="none">${T('None (collet only)','Nada (solo collet)')}</option><option value="tail">${T('Tailstock','Contrapunto')}</option><option value="sub">${T('Sub spindle grips it','Subhusillo la agarra')}</option></select></label>
+      <label>${T('Depth per pass, per side (in)','Profundidad por pasada, por lado (in)')}<input id="t-doc" inputmode="decimal" placeholder="auto"></label>
+      <label>${T('Ø tolerance, total (finish) (in)','Tolerancia en Ø, total (acabado) (in)')}<input id="t-tol" inputmode="decimal" value="0.002"></label>
+      <label>${T('Machine max RPM','RPM máximas máquina')}<input id="t-max" inputmode="numeric" value="${m.rpm}"></label>
+      <label>${T('Threads per inch (threading)','Hilos por pulgada (roscado)')}<input id="t-tpi" inputmode="decimal" value="20"></label>
+      <label>${T('Manual SFM (optional)','SFM manual (opcional)')}<input id="t-sfm" inputmode="decimal" placeholder="auto"></label>
+    </div>
+    <p class="note" id="t-warn" style="font-weight:600"></p>
+    <div class="out" id="t-out"></div>
+    <p class="note" id="t-note"></p></div>
+    <div class="card"><h3 style="margin-top:0">${T('SFM from RPM','SFM a partir de RPM')}</h3>
+      <div class="grid"><label>RPM<input id="r-rpm" inputmode="numeric" value="3000"></label>
+      <label>Ø (in)<input id="r-d" inputmode="decimal" value="0.500"></label></div>
+      <div class="out"><div class="stat"><small>SFM</small><b id="r-out">—</b></div></div></div>`;
+    ['t-mat','t-tool','t-op','t-d1','t-d2','t-len','t-stick','t-sup','t-doc','t-tol','t-max','t-tpi','t-sfm'].forEach(i=>$('#'+i).addEventListener('input',calcTurn));
+    ['r-rpm','r-d'].forEach(i=>$('#'+i).addEventListener('input',()=>{ $('#r-out').textContent=fmt0(sfmFromRpm(val('r-rpm'),val('r-d'))); }));
+    $('#r-out').textContent=fmt0(sfmFromRpm(val('r-rpm'),val('r-d')));
+  } else if(mode==='fresa'){
+    p.innerHTML=`<div class="card"><div class="grid">
+      <label>${T('Material','Material')}<select id="m-mat">${matOptions()}</select></label><label id="m-hcl">${T('Bar already heat treated?','¿La barra ya viene templada?')}<select id="m-hc"></select></label>
+      <label>${T('Tool','Herramienta')}<select id="m-tool"><option value="c">${T('Carbide','Carburo')}</option><option value="h">HSS</option></select></label>
+      <label>${T('Operation','Operación')}<select id="m-op"><option value="1">${T('Side / contour','Lateral / contorno')}</option><option value="0.7">${T('Full slot','Ranura completa')}</option><option value="0.8">${T('Roughing','Desbaste')}</option><option value="0.6">${T('Finishing','Acabado')}</option></select></label>
+      <label>${T('Cutter Ø (in)','Ø de la fresa (in)')}<input id="m-d" inputmode="decimal" value="0.250"></label>
+      <label>${T('Flutes','Filos')}<input id="m-z" inputmode="numeric" value="4"></label>
+      <label>${T('Live tool max RPM','RPM máx motorizada')}<input id="m-max" inputmode="numeric" value="${m.live||''}"></label>
+    </div><div class="out" id="m-out"></div><p class="note" id="m-note"></p></div>`;
+    ['m-mat','m-tool','m-op','m-d','m-z','m-max'].forEach(i=>$('#'+i).addEventListener('input',calcMill));
+  } else {
+    p.innerHTML=`<div class="card"><div class="grid">
+      <label>${T('Material','Material')}<select id="d-mat">${matOptions()}</select></label><label id="d-hcl">${T('Bar already heat treated?','¿La barra ya viene templada?')}<select id="d-hc"></select></label>
+      <label>${T('Drill Ø (in)','Ø de la broca (in)')}<input id="d-d" inputmode="decimal" value="0.250"></label>
+      <label>${T('Type','Tipo')}<select id="d-tool"><option value="1">HSS</option><option value="1.8">${T('Carbide','Carburo')}</option></select></label>
+      <label>${T('Depth (in)','Profundidad (in)')}<input id="d-len" inputmode="decimal" value="0.75"></label>
+      <label>${T('Where','Dónde')}<select id="d-where"><option value="center">${T('On center (part turns)','Al centro (gira la pieza)')}</option><option value="live">${T('Live tool (off center)','Motorizada (fuera de centro)')}</option></select></label>
+      <label>${T('Max RPM','RPM máximas')}<input id="d-max" inputmode="numeric" value="${m.rpm}"></label>
+    </div><div class="out" id="d-out"></div><p class="note" id="d-note"></p></div>`;
+    ['d-mat','d-d','d-tool','d-len','d-max'].forEach(i=>$('#'+i).addEventListener('input',calcDrill));
+    $('#d-where').addEventListener('input',()=>applyMach(false));
+  }
+  applyMach(false);
+}
+function calcTurn(){
+  const m=MATS.find(x=>x.id===$('#t-mat').value), op=$('#t-op').value, tool=$('#t-tool').value, ops=OPS();
+  const d1=val('t-d1'), d2=val('t-d2'), len=val('t-len'), mx=val('t-max'), tpi=val('t-tpi'), man=val('t-sfm');
+  const L=val('t-stick'), sup=$('#t-sup').value, tol=val('t-tol'), docIn=val('t-doc');
+  const hc=hcPick('t',calcTurn);
+  const base = (tool==='c'?m.tC:m.tH)*(hc.f==null?NaN:hc.f);
+  const sw = latheType==='swiss' && op!=='rosca' ? 0.9 : 1;
+  const ff = fluidF();
+  const manual = isFinite(man)&&man>0;
+  const sfm = manual?man: base*ops[op].sfm*sw*ff;
+  const r1=rpmFromSfm(sfm,d1), r2=rpmFromSfm(sfm,d2);
+  const cap = isFinite(mx)&&mx>0?mx:Infinity;
+  const r1c=Math.min(r1,cap), r2c=Math.min(r2,cap);
+  let fr=turnFeed(op,Math.max(d1,d2),m,tpi);
+  if(fr&&op!=='rosca') fr=hc.ff==null?null:[fr[0]*hc.ff,fr[1]*hc.ff];
+  /* depth per pass and number of passes */
+  const stock = Math.abs(d1-d2)/2;
+  const turning = op==='desbaste'||op==='acabado';
+  let ap = isFinite(docIn)&&docIn>0 ? docIn : (latheType==='swiss'?stock : (op==='acabado'?Math.min(stock,0.010):Math.min(stock,0.080)));
+  if(turning && stock>0) ap=Math.min(ap,stock);
+  const passes = op==='desbaste' && stock>0 && ap>0 ? Math.ceil(stock/ap-1e-9) : 1;   // finishing = last pass only
+  /* bar push-off */
+  const ph=PHYS[m.id], D=Math.max(d1,d2);
+  const kmul = hc.i && hc.f ? 1+(1-hc.f) : 1;          // hardened bar cuts harder (rough)
+  const useDefl = turning && ph && fr && isFinite(L) && L>0 && D>0 && ap>0;
+  const LD = isFinite(L)&&D>0 ? L/D : NaN;
+  let fUse = fr?(fr[0]+fr[1])/2:NaN, push=NaN, fLim=NaN, apMax=NaN, limited=false;
+  /* Allowed push-off: finish pass (and Swiss one-pass) may use half the Ø tolerance; roughing up to 0.005" on Ø (the finish pass cleans it). */
+  const sizeCut = op==='acabado' || latheType==='swiss';
+  const dAllow = sizeCut ? (isFinite(tol)&&tol>0 ? tol/4 : 0.0005) : 0.0025;
+  if(useDefl){
+    const k=SUPK[sup]||3, rr=radialRatio(ap);
+    const dOf = f => deflect(rr*cutForce(ph,f,ap,kmul),L,D,ph[2],k);
+    const unit = dOf(1)/1;                                   // δ at f = 1 (in/rev) → scale by f^(1-mc)
+    fLim = Math.pow(dAllow/unit, 1/(1-ph[1]));
+    if(fLim<fUse){ fUse=Math.max(fLim,0); limited=true; }
+    push = 2*dOf(fUse);
+    apMax = ap*dAllow/dOf(fr[0]);
+  }
+  const ipm=r1c*fUse;
+  const t = isFinite(len)&&ipm>0? passes*len/ipm*60 : NaN;
+  const hp = ph&&turning&&isFinite(fUse)&&fUse>0 ? cutForce(ph,fUse,ap,kmul)*sfm/33000 : NaN;
+  const ldCls = !isFinite(LD)||latheType==='swiss'||sup!=='none' ? '' : (LD>5?' class="warn"':(LD>3?' class="warn"':''));
+  $('#t-out').innerHTML=`
+    <div class="stat"><small>${T('SFM used','SFM usado')}</small><b>${fmt0(sfm)}</b></div>
+    <div class="stat"><small>${T('RPM at start Ø','RPM en Ø inicial')}${r1>cap?T(' (limited)',' (limitado)'):''}</small><b>${fmt0(r1c)}</b></div>
+    <div class="stat"><small>${T('RPM at end Ø','RPM en Ø final')}${r2>cap?T(' (limited)',' (limitado)'):''}</small><b>${fmt0(r2c)}</b></div>
+    <div class="stat"><small>${T('Feed range (in/rev)','Rango de avance (in/rev)')}</small><b>${fr?(op==='rosca'?fmt(fr[0],4):fmt(fr[0],4)+'–'+fmt(fr[1],4)):'—'}</b></div>
+    <div class="stat"${limited?' style="border-color:var(--warn)"':''}><small>${limited?T('Feed to use (limited by push-off)','Avance a usar (limitado por flexión)'):T('Feed to use (in/rev)','Avance a usar (in/rev)')}</small><b>${op==='rosca'?'—':fmt(fUse,4)}</b></div>
+    <div class="stat"><small>${T('Feed (in/min) at start RPM','Avance (in/min) con RPM inicial')}</small><b>${fmt(ipm,2)}</b></div>
+    ${turning?`<div class="stat"><small>${op==='acabado'?T('Finish pass depth × passes','Profundidad del acabado × pasadas'):T('Depth per pass × passes','Profundidad × pasadas')}</small><b>${fmt(ap,3)} × ${passes}</b></div>`:''}
+    <div class="stat"><small>${T('Cut time (s)','Tiempo de corte (s)')}</small><b>${fmt(t,1)}</b></div>
+    ${turning?`<div class="stat"><small>${latheType==='swiss'?T('Bushing distance ÷ Ø','Distancia al buje ÷ Ø'):T('Stickout ÷ Ø (L/D)','Salida ÷ Ø (L/D)')}</small><b${ldCls}>${fmt(LD,1)}</b></div>
+    <div class="stat"><small>${T('Push-off on Ø (taper)','Flexión en Ø (conicidad)')}</small><b>${isFinite(push)?fmt(push,4):'—'}</b></div>
+    <div class="stat"><small>${T('Power at the cut (hp)','Potencia en el corte (hp)')}</small><b>${fmt(hp,1)}</b></div>`:''}`;
+  /* warnings, most important first */
+  const w=[];
+  if(turning && latheType==='conv' && sup==='none' && isFinite(LD)){
+    if(LD>5) w.push(T(`L/D ${fmt(LD,1)}: too long without support. Use the tailstock or the sub spindle, or turn in steps (pull out less bar, turn, then pull out more).`,`L/D ${fmt(LD,1)}: muy larga sin soporte. Usa contrapunto o el subhusillo, o tornea por partes (saca menos barra, tornea, luego saca más).`));
+    else if(LD>3) w.push(T(`L/D ${fmt(LD,1)}: over 3 the bar starts to flex and chatter. Light cuts, or add support. 5:1 only for aluminum/soft material with light finishing cuts.`,`L/D ${fmt(LD,1)}: arriba de 3 la barra empieza a flexionar y vibrar. Cortes ligeros, o pon soporte. 5:1 solo en aluminio/material suave con acabado ligero.`));
+  }
+  if(useDefl && limited && fr && fLim<fr[0]){
+    w.push(T(`Even the lowest feed bends the bar too much. Cut at most ${fmt(apMax,3)}" per pass, or add support / pull out less bar. A feed this low may not break the chip.`,`Aun con el avance más bajo la barra se flexiona de más. Corta máximo ${fmt(apMax,3)}" por pasada, o pon soporte / saca menos barra. Con un avance tan bajo la viruta puede no romper.`));
+  } else if(useDefl && limited){
+    w.push(sizeCut?T(`Feed lowered so the push-off stays under half the tolerance. Or keep the normal feed and cut less depth.`,`Bajé el avance para que la flexión quede en menos de la mitad de la tolerancia. O deja el avance normal y corta menos profundidad.`)
+      :T(`Feed lowered so the bar bends less than 0.005" on Ø while roughing. Or keep the normal feed and cut less depth.`,`Bajé el avance para que la barra no se flexione más de 0.005" en Ø al desbastar. O deja el avance normal y corta menos profundidad.`));
+  }
+  if(manual && ff!==1) w.push(T('Manual SFM: the fluid factor is not applied.','SFM manual: no se aplica el factor del refrigerante.'));
+  $('#t-warn').textContent=w.join(' ');
+  $('#t-warn').className = w.length?'note warn':'note';
+  $('#t-note').textContent = hcNote(hc) + fluidNote()
+    + (latheType==='swiss'?T('Swiss: usually one pass with a fine finish, so feed .001–.003 and SFM × 0.9. The bushing holds the bar close to the cut, so it barely bends. Keep the bushing adjusted to the bar. ','Suizo: casi siempre una sola pasada con acabado fino, por eso avance .001–.003 y SFM × 0.9. El buje sostiene la barra cerca del corte, casi no se flexiona. Mantén el buje ajustado a la barra. '):'')
+    + (op==='rosca'?T('Threading: feed equals the pitch (1 ÷ threads per inch). ','Roscado: el avance es el paso (1 ÷ hilos por pulgada). '):'')
+    + (turning?T('Push-off and power are estimates (beam formula + cutting force for a 0° rake insert, so on the safe side). ','La flexión y la potencia son estimadas (fórmula de viga + fuerza de corte con inserto de 0° de ataque, o sea del lado seguro). '):'')
+    + T('With G96 (constant SFM) use the SFM, not RPM, and set the limit with G50.','Con G96 (SFM constante) usa el SFM, no las RPM, y pon el límite con G50.');
+}
+function calcMill(){
+  const m=MATS.find(x=>x.id===$('#m-mat').value), tool=$('#m-tool').value;
+  const d=val('m-d'), z=val('m-z'), mx=val('m-max'), k=+$('#m-op').value;
+  const hc=hcPick('m',calcMill);
+  const sfm=(tool==='c'?m.mC:m.mH)*k*(hc.f==null?NaN:hc.f)*fluidF();
+  const r0=rpmFromSfm(sfm,d), cap=isFinite(mx)&&mx>0?mx:Infinity, rpm=Math.min(r0,cap);
+  const base = d<=0.125?.0008: d<=0.25?.0012: d<=0.375?.0018: d<=0.5?.0022: d<=0.75?.003:.0035;
+  const ipt = base*m.chip*(tool==='c'?1:0.6)*(k<1?Math.max(k,0.7):1)*(hc.ff==null?NaN:hc.ff);
+  const ipm=rpm*z*ipt;
+  $('#m-out').innerHTML=`
+    <div class="stat"><small>SFM</small><b>${fmt0(sfm)}</b></div>
+    <div class="stat"><small>RPM${r0>cap?T(' (limited)',' (limitado)'):''}</small><b>${fmt0(rpm)}</b></div>
+    <div class="stat"><small>${T('Feed per tooth (in)','Avance por diente (in)')}</small><b>${fmt(ipt,4)}</b></div>
+    <div class="stat"><small>${T('Feed (in/min)','Avance (in/min)')}</small><b>${fmt(ipm,1)}</b></div>`;
+  const mc=MCH();
+  $('#m-note').textContent=hcNote(hc)+(mc.live?'':T('This machine has no live tool listed. ','Esta máquina no tiene motorizada registrada. '))
+    +(sfMach==='b12'?T('B12: 3000 rpm max and only for short periods (worn bearing). ','B12: 3000 rpm máx y solo por ratos (valero gastado). '):'')
+    +(mc.liveVerify?T('Live tool max not confirmed: type the real one. ','Máx de la motorizada sin confirmar: escribe la real. '):'')
+    +fluidNote()+T('Reduce feed in a full slot. In steel, climb milling gives a better finish and longer cutter life.','En ranura completa baja el avance. En acero, el fresado concordante (climb) deja mejor acabado y alarga la vida de la fresa.');
+}
+function calcDrill(){
+  const m=MATS.find(x=>x.id===$('#d-mat').value), d=val('d-d'), f=+$('#d-tool').value, len=val('d-len'), mx=val('d-max');
+  const hc=hcPick('d',calcDrill);
+  const sfm=m.dH*f*(hc.f==null?NaN:hc.f)*fluidF(), r0=rpmFromSfm(sfm,d), cap=isFinite(mx)&&mx>0?mx:Infinity, rpm=Math.min(r0,cap);
+  const fr = (d<0.125?[.001,.003]: d<0.25?[.002,.006]: d<0.5?[.004,.010]: d<1?[.007,.015]:[.012,.022]).map(v=>v*(hc.ff==null?NaN:hc.ff));
+  const fm=(fr[0]+fr[1])/2*Math.min(1,m.chip*0.9+0.2);
+  const ipm=rpm*fm;
+  $('#d-out').innerHTML=`
+    <div class="stat"><small>SFM</small><b>${fmt0(sfm)}</b></div>
+    <div class="stat"><small>RPM${r0>cap?T(' (limited)',' (limitado)'):''}</small><b>${fmt0(rpm)}</b></div>
+    <div class="stat"><small>${T('Feed (in/rev)','Avance (in/rev)')}</small><b>${fmt(fr[0],4)}–${fmt(fr[1],4)}</b></div>
+    <div class="stat"><small>${T('Feed (in/min)','Avance (in/min)')}</small><b>${fmt(ipm,2)}</b></div>
+    <div class="stat"><small>${T('Time (s)','Tiempo (s)')}</small><b>${fmt(isFinite(len)&&ipm>0?len/ipm*60:NaN,1)}</b></div>`;
+  $('#d-note').textContent=hcNote(hc)+(r0>cap?T('RPM capped by the machine: the SFM really used is lower, the feed per rev stays the same. ','RPM topadas por la máquina: el SFM real es menor, el avance por vuelta queda igual. '):'')
+    +fluidNote()+T('For deep holes use peck (G83): retract every 1 to 3 diameters. In hardened steel without carbide, cut the SFM in half.','Para agujeros profundos usa picoteo (G83): retrae cada 1 a 3 diámetros. En acero endurecido sin carburo baja el SFM a la mitad.');
+}
+
+/* ---------- Drill point ---------- */
+function renderPunta(){
+  const el=$('#s-punta');
+  el.innerHTML=`<h2>${T('Drill point length','Largo de la punta de la broca')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Drill Ø (in)','Ø de la broca (in)')}<input id="p-d" inputmode="decimal" value="0.500"></label>
+    <label>${T('Point angle','Ángulo de punta')}<select id="p-a"><option>118</option><option>135</option><option>140</option><option>90</option><option>120</option><option value="c">${T('Other…','Otro…')}</option></select></label>
+    <label id="p-cw" style="display:none">${T('Angle (°)','Ángulo (°)')}<input id="p-ca" inputmode="decimal" value="130"></label>
+    <label>${T('Part thickness (in)','Espesor de la pieza (in)')}<input id="p-t" inputmode="decimal" value="0.750"></label>
+  </div>
+  <div class="out" id="p-out"></div>
+  <p class="note">${T('Point length = (Ø ÷ 2) ÷ tan(angle ÷ 2). For a through hole the drill must go down the thickness plus the point length (plus a little clearance).','Largo de la punta = (Ø ÷ 2) ÷ tan(ángulo ÷ 2). Para un agujero pasante, la broca debe bajar el espesor más el largo de la punta (y un poco de holgura).')}</p></div>
+  <h3>${T('All common angles','Todos los ángulos comunes')}</h3>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T('Angle','Ángulo')}</th><th class="n">${T('Point length (in)','Largo de punta (in)')}</th><th class="n">${T('Total through Z (in)','Z total pasante (in)')}</th></tr></thead><tbody id="p-tab"></tbody></table></div></div>`;
+  ['p-d','p-a','p-ca','p-t'].forEach(i=>$('#'+i).addEventListener('input',calcPunta));
+  calcPunta();
+}
+function calcPunta(){
+  const d=val('p-d'), sel=$('#p-a').value, t=val('p-t');
+  $('#p-cw').style.display=sel==='c'?'flex':'none';
+  const a= sel==='c'?val('p-ca'):+sel;
+  const L=drillPointLen(d,a);
+  $('#p-out').innerHTML=`<div class="stat"><small>${T('Point length (in)','Largo de la punta (in)')}</small><b>${fmt(L,4)}</b></div>
+   <div class="stat"><small>${T('Length as multiple of Ø','Largo como múltiplo de Ø')}</small><b>${fmt(L/d,3)}×</b></div>
+   <div class="stat"><small>${T('Total Z depth (through)','Profundidad Z total (pasante)')}</small><b>${fmt(t+L,4)}</b></div>`;
+  $('#p-tab').innerHTML=[90,118,120,135,140].map(g=>{const l=drillPointLen(d,g);return `<tr><td>${g}°</td><td class="n">${fmt(l,4)}</td><td class="n">${fmt(t+l,4)}</td></tr>`;}).join('');
+}
+
+/* ---------- Drill chart ---------- */
+function chartDrills(){ return allDrills().concat(stdMetricDrills()).sort((a,b)=>a.dec-b.dec); }
+function renderBrocas(){
+  const el=$('#s-brocas');
+  el.innerHTML=`<h2>${T('Drill chart','Tabla de brocas')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Find diameter (in, fraction, or mm with “mm”)','Busco el diámetro (in, fracción o mm con “mm”)')}<input id="b-x" inputmode="decimal" value="0.2260" placeholder="0.2260, 7/32, 5.7mm"></label>
+  </div><div class="out" id="b-out"></div></div>
+  <div class="card"><div class="row" style="margin-bottom:8px"><div class="chips" id="b-f">
+    <button class="chip" data-f="all" aria-pressed="true" type="button">${T('All','Todas')}</button>
+    <button class="chip" data-f="frac" aria-pressed="false" type="button">${T('Fraction','Fracción')}</button>
+    <button class="chip" data-f="num" aria-pressed="false" type="button">${T('Number','Número')}</button>
+    <button class="chip" data-f="let" aria-pressed="false" type="button">${T('Letter','Letra')}</button>
+    <button class="chip" data-f="mm" aria-pressed="false" type="button">${T('Metric','Métrico')}</button></div></div>
+  <div class="scroll"><table><thead><tr><th>${T('Drill','Broca')}</th><th>${T('Type','Tipo')}</th><th class="n">in</th><th class="n">mm</th></tr></thead><tbody id="b-tab"></tbody></table></div>
+  <p class="note">${T('Metric set: 0.5–10 mm in 0.1 mm steps, then 0.5 mm steps up to 20 mm.','Juego métrico: 0.5–10 mm en pasos de 0.1 mm, luego pasos de 0.5 mm hasta 20 mm.')}</p></div>`;
+  $('#b-x').addEventListener('input',calcBroca);
+  $$('#b-f .chip').forEach(c=>c.addEventListener('click',()=>{
+    $$('#b-f .chip').forEach(x=>x.setAttribute('aria-pressed',x===c?'true':'false')); drawBrocas(c.dataset.f);
+  }));
+  drawBrocas('all'); calcBroca();
+}
+function parseLen(s){ s=String(s).trim().toLowerCase(); if(s.endsWith('mm')) return parseNum(s.slice(0,-2))/25.4; return parseNum(s); }
+function calcBroca(){
+  const x=parseLen($('#b-x').value);
+  if(!isFinite(x)){ $('#b-out').innerHTML=''; return; }
+  const inch=nearestDrills(x,allDrills()), met=nearestDrills(x*25.4,stdMetricDrills());
+  const card=(t,d,metric)=> d? `<div class="stat"><small>${t}</small><b>${drillLabel(d)}</b><small>${metric?fmt(d.dec,1)+' mm · '+fmt(d.dec/25.4,4)+' in · '+T('diff','dif')+' '+fmt(d.dec-x*25.4,2)+' mm':fmt(d.dec,4)+' in · '+fmt(d.dec*25.4,2)+' mm · '+T('diff','dif')+' '+fmt((d.dec-x),4)}</small></div>`:`<div class="stat"><small>${t}</small><b>—</b></div>`;
+  $('#b-out').innerHTML=card(T('Inch: closest below','Pulgada: más cercana por debajo'),inch.below)+card(T('Inch: closest above','Pulgada: más cercana por encima'),inch.above)
+    +card(T('Metric: closest below','Métrica: más cercana por debajo'),met.below,true)+card(T('Metric: closest above','Métrica: más cercana por encima'),met.above,true);
+}
+function drawBrocas(f){
+  $('#b-tab').innerHTML=chartDrills().filter(d=>f==='all'||d.type===f).map(d=>{ const mmv=d.type==='mm'?d.dec:d.dec*25.4, inv=d.type==='mm'?d.dec/25.4:d.dec;
+    return `<tr><td><b>${drillLabel(d)}</b></td><td>${typeLabel(d.type)}</td><td class="n">${fmt(inv,4)}</td><td class="n">${fmt(mmv,2)}</td></tr>`; }).join('');
+}
+
+/* ---------- Center drills ---------- */
+function renderCentro(){
+  const el=$('#s-centro');
+  el.innerHTML=`<h2>${T('Center drills (60°)','Center drills (60°)')}</h2>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T('No.','No.')}</th><th class="n">${T('Pilot (in)','Punta (in)')}</th><th class="n">${T('Body (in)','Cuerpo (in)')}</th><th class="n">${T('Overall length (in)','Largo total (in)')}</th><th class="n">${T('Pilot (dec)','Punta (dec)')}</th></tr></thead><tbody>
+  ${CD.map(c=>`<tr><td><b>#${c.no}</b></td><td class="n">${c.pilT}</td><td class="n">${c.bodyT}</td><td class="n">${c.oalT}</td><td class="n">${fmt(c.pil,4)}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="note">${T('Sizes 1 to 5 are verified against catalogs. Those marked * (#00, #0, #6 to #8) are standard values that were not verified here; compare them with your tool.','Los números 1 a 5 están verificados con catálogos. Los marcados con * (#00, #0, #6 a #8) son valores estándar que no se verificaron aquí; compáralos con tu herramienta.')}</p></div>
+  <h3>${T('How deep for the chamfer?','¿Qué tan profundo para el chaflán?')}</h3>
+  <div class="card"><div class="grid">
+    <label>${T('Center drill','Center drill')}<select id="c-no">${CD.map((c,i)=>`<option value="${i}" ${c.no==='3'?'selected':''}>#${c.no}</option>`).join('')}</select></label>
+    <label>${T('Wanted countersink Ø (in)','Ø de avellanado deseado (in)')}<input id="c-d" inputmode="decimal" value="0.200"></label>
+  </div><div class="out" id="c-out"></div>
+  <p class="note">${T('With 60° included, cone depth = (wanted Ø − pilot Ø) ÷ 2 ÷ tan 30°. Total Z is an estimate: it adds most of the pilot length that enters before the cone.','Con 60° incluidos, la profundidad del cono = (Ø deseado − Ø de la punta) ÷ 2 ÷ tan 30°. El Z total es una estimación: suma casi todo el largo de la punta que entra antes del cono.')}</p></div>`;
+  ['c-no','c-d'].forEach(i=>$('#'+i).addEventListener('input',calcCentro)); calcCentro();
+}
+function calcCentro(){
+  const c=CD[+$('#c-no').value], D=val('c-d');
+  const cone=(D-c.pil)/2/Math.tan(30*PI/180);
+  $('#c-out').innerHTML = D<=c.pil?'<div class="stat"><small>'+T('Wanted Ø is smaller than the pilot','El Ø deseado es menor que la punta')+'</small><b>—</b></div>':
+   `<div class="stat"><small>${T('Cone depth (in)','Profundidad del cono (in)')}</small><b>${fmt(cone,4)}</b></div>
+    <div class="stat"><small>${T('Total Z (in) with pilot','Z total (in) con punta')}</small><b>${fmt(cone+c.pil*0.9,4)}</b></div>`;
+}
+
+/* ---------- Taps (cutting & forming) ---------- */
+let tapSys = 'in';
+function tapRow(name,D,pitch,list,dec,unit,listC){
+  const c=tapDrillP(D,pitch,75,false), f=tapDrillP(D,pitch,65,true);
+  const dc=closestDrill(c,listC||list), df=closestDrill(f,list);
+  const cell=(d,th,form)=>{ const pc=pctFromDrillP(D,pitch,d.dec,form); return `<b>${drillLabel(d)}</b> <span class="sub">${fmt(d.dec,dec)} ${unit} → ${fmt(pc,0)} %</span>`; };
+  return `<tr><td><b>${name}</b></td><td>${cell(dc,c,false)}</td><td>${cell(df,f,true)}</td></tr>`;
+}
+let TAPPRE=[];
+function tapPresetHtml(){
+  TAPPRE=[]; let html='';
+  const add=(label,arr)=>{ html+='<optgroup label="'+label+'">'; arr.forEach(t=>{ html+='<option value="'+TAPPRE.length+'"'+(t[0]===(tapSys==='in'?'1/4-20':'M6×1')&&(label.indexOf('Coarse')>-1||label.indexOf('Gruesa')>-1)?' selected':'')+'>'+t[0]+'</option>'; TAPPRE.push(t); }); html+='</optgroup>'; };
+  if(tapSys==='in'){ add('UNC ('+T('Coarse','Gruesa')+')',SERIES.UNC); add('UNF ('+T('Fine','Fina')+')',SERIES.UNF); add('UNEF ('+T('Extra fine','Extra fina')+')',SERIES.UNEF); }
+  else { add('M ('+T('Coarse','Gruesa')+')',MTHREADS.filter(t=>[.4,.45,.5,.7,.8,1,1.25,1.5,1.75,2,2.5].includes(t[2])&&!['M8×1','M10×1.25','M12×1.25'].includes(t[0]))); add('M ('+T('Fine','Fina')+')',MTHREADS.filter(t=>['M8×1','M10×1.25','M12×1.25'].includes(t[0]))); }
+  return html;
+}
+function renderTaps(){
+  const el=$('#s-taps');
+  const pre=[tapPresetHtml()];
+  el.innerHTML=`<h2>${T('Taps: cutting vs forming','Machuelos: de corte vs formadores')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Units','Unidades')}<select id="k-sys"><option value="in">${T('Inch (UN)','Pulgadas (UN)')}</option><option value="mm">${T('Metric','Métrico')}</option></select></label>
+    <label>${T('Thread (preset)','Rosca (preset)')}<select id="k-pre">${pre.join('')}<option value="x">${T('Other…','Otra…')}</option></select></label>
+    <label>${T('Major Ø','Ø mayor')} (${tapSys==='in'?'in':'mm'})<input id="k-d" inputmode="decimal"></label>
+    <label>${tapSys==='in'?T('Threads per inch','Hilos por pulgada'):T('Pitch (mm)','Paso (mm)')}<input id="k-n" inputmode="decimal"></label>
+    <label>${T('Cutting tap % thread','% de rosca (corte)')}<input id="k-pc" inputmode="numeric" value="75"></label>
+    <label>${T('Forming tap % thread','% de rosca (formador)')}<input id="k-pf" inputmode="numeric" value="65"></label>
+  </div><div class="out" id="k-out"></div>
+  <p class="note">${T('Cutting: drill Ø = major − 0.01299 × % × pitch. Forming: drill Ø = major − 0.0068 × % × pitch (pitch = 1 ÷ TPI, or mm for metric). A forming tap makes no chips and needs a more accurate drill size, plenty of lube, and a ductile material (aluminum, low-carbon steel, stainless, brass, copper); do not use it in cast iron or very hard material. Confirm with your tap maker’s chart.','Corte: Ø broca = mayor − 0.01299 × % × paso. Formador: Ø broca = mayor − 0.0068 × % × paso (paso = 1 ÷ hilos por pulgada, o mm en métrico). Un formador no hace viruta y necesita broca más precisa, mucho lubricante y material dúctil (aluminio, acero bajo carbono, inox, latón, cobre); no lo uses en fundición ni en material muy duro. Confirma con la tabla de tu fabricante.')}</p></div>
+  <h3>${T('Quick chart: inch','Tabla rápida: pulgadas')}</h3>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T('Thread','Rosca')}</th><th>${T('Cutting tap drill (≈75 %)','Broca machuelo de corte (≈75 %)')}</th><th>${T('Forming tap drill (≈65 %)','Broca formador (≈65 %)')}</th></tr></thead><tbody>
+  ${THREADS.map(t=>tapRow(t[0],t[1],1/t[2],allDrills(),4,'in')).join('')}</tbody></table></div></div>
+  <h3>${T('Quick chart: metric','Tabla rápida: métrico')}</h3>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T('Thread','Rosca')}</th><th>${T('Cutting tap drill (≈75 %)','Broca machuelo de corte (≈75 %)')}</th><th>${T('Forming tap drill (≈65 %)','Broca formador (≈65 %)')}</th></tr></thead><tbody>
+  ${MTHREADS.map(t=>tapRow(t[0],t[1],t[2],metricDrills(true),2,'mm',metricDrills(false))).join('')}</tbody></table></div>
+  <p class="note">${T('Closest drill from the standard sets; the % shows the thread you actually get with it. Metric drills are in 0.05 mm steps up to 12 mm; use the exact size your tap maker recommends if you have it.','Broca más cercana de los juegos estándar; el % muestra la rosca real con esa broca. Las brocas métricas están en pasos de 0.05 mm hasta 12 mm; usa la medida exacta que recomiende tu fabricante si la tienes.')}</p></div>
+  <h3>${T('NPT pipe threads (cutting tap)','Roscas de tubo NPT (machuelo de corte)')}</h3>
+  <div class="card"><div class="scroll"><table><thead><tr><th>${T('Thread','Rosca')}</th><th>${T('Drill','Broca')}</th></tr></thead><tbody>${NPT.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('')}</tbody></table></div>
+  <p class="note">${T('NPT is tapered: a straight forming tap will not work; NPT-specific forming taps exist. NPSM (straight) is tapped like a normal thread.','NPT es cónica: un formador recto no sirve; existen formadores NPT específicos. NPSM (recta) se rosca como una rosca normal.')}</p></div>`;
+  $('#k-sys').value=tapSys;
+  $('#k-sys').addEventListener('change',e=>{ tapSys=e.target.value; renderTaps(); });
+  const fill=()=>{ const v=$('#k-pre').value; if(v!=='x'){ const t=TAPPRE[+v]; $('#k-d').value=t[1]; $('#k-n').value=t[2]; } };
+  $('#k-pre').addEventListener('change',()=>{ fill(); calcTap(); });
+  ['k-d','k-n','k-pc','k-pf'].forEach(i=>$('#'+i).addEventListener('input',calcTap));
+  fill(); calcTap();
+}
+function calcTap(){
+  const inch = tapSys==='in';
+  const D=val('k-d'), n=val('k-n'), pc=val('k-pc'), pf=val('k-pf');
+  const pitch = inch ? 1/n : n;
+  const list = inch ? allDrills() : metricDrills(true);
+  const dec = inch?4:2, unit = inch?'in':'mm';
+  const block=(title,forming,pct)=>{
+    const dr=tapDrillP(D,pitch,pct,forming);
+    const {below,above}=nearestDrills(dr,list);
+    const pb= below?pctFromDrillP(D,pitch,below.dec,forming):NaN, pa= above?pctFromDrillP(D,pitch,above.dec,forming):NaN;
+    const sub=d=> d? `${fmt(d.dec,dec)} ${unit}${inch?' · '+fmt(d.dec*25.4,2)+' mm':''}` : '';
+    return `<div class="stat"><small>${title}</small><b>${fmt(dr,dec)} ${unit}</b><small>${T('theoretical drill Ø','Ø de broca teórico')}</small></div>
+     <div class="stat"><small>${T('Drill below','Broca por debajo')} → ${T('% thread','% rosca')}</small><b>${drillLabel(below)}</b><small>${sub(below)} · ${fmt(pb,0)} %</small></div>
+     <div class="stat"><small>${T('Drill above','Broca por encima')} → ${T('% thread','% rosca')}</small><b>${drillLabel(above)}</b><small>${sub(above)} · ${fmt(pa,0)} %</small></div>`;
+  };
+  $('#k-out').innerHTML = block(T('CUTTING tap','Machuelo de CORTE'),false,pc) + block(T('FORMING tap','Machuelo FORMADOR'),true,pf);
+}
+
+/* ---------- Thread data (major / pitch / minor) ---------- */
+let thSer = LS.get('thser','UNC');
+const SER_LIST=[['UNC','UNC · '+'Coarse'],['UNF','UNF · Fine'],['UNEF','UNEF · Extra fine'],['UNS','UNS · Special'],['UN','UN · Constant pitch'],['UNJ','UNJ · Controlled root radius'],['UNM','UNM · Miniature (mm)'],['M','M profile · ISO metric'],['NPT','NPT · Taper pipe']];
+const serLabel=k=>{ const m={UNC:T('UNC · Coarse','UNC · Gruesa'),UNF:T('UNF · Fine','UNF · Fina'),UNEF:T('UNEF · Extra fine','UNEF · Extra fina'),UNS:T('UNS · Special (type your own)','UNS · Especial (anota la tuya)'),UN:T('UN · Constant pitch (8, 12, 16)','UN · Paso constante (8, 12, 16)'),UNJ:T('UNJ · Controlled root radius','UNJ · Radio de raíz controlado'),UNM:T('UNM · Miniature (mm)','UNM · Miniatura (mm)'),M:T('M profile · ISO metric','Perfil M · métrico ISO'),NPT:T('NPT · Taper pipe','NPT · Tubo cónico')}; return m[k]; };
+const isUNfam = k=>['UNC','UNF','UNEF','UNS','UN'].includes(k);
+function presetList(k){ return k==='M'?MTHREADS : k==='UNM'?UNM : k==='NPT'?NPTD : SERIES[k]; }
+function renderRosca(){
+  const el=$('#s-rosca');
+  if(!SER_LIST.some(x=>x[0]===thSer)) thSer='UNC';
+  const list=presetList(thSer);
+  const metric = thSer==='M'||thSer==='UNM';
+  const pre = list.map((t,i)=>`<option value="${i}" ${(t[0]==='1/4-20'||t[0]==='M10×1.5'||t[0]==='0.50 UNM'||t[0]==='1/2')?'selected':''}>${thSer==='NPT'?t[0]+' NPT':t[0]}</option>`).join('');
+  const classes = isUNfam(thSer) ? ['2A','3A','2B','3B'] : thSer==='UNJ' ? ['3A','3B'] : [];
+  el.innerHTML=`<h2>${T('Thread data: major, pitch and minor diameter','Datos de rosca: diámetro mayor, de paso y menor')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Thread series','Serie de rosca')}<select id="h-ser">${SER_LIST.map(x=>`<option value="${x[0]}">${serLabel(x[0])}</option>`).join('')}</select></label>
+    <label>${T('Size (preset)','Medida (preset)')}<select id="h-pre">${pre}${list.length&&thSer!=='NPT'?`<option value="x">${T('Other…','Otra…')}</option>`:''}${!list.length?`<option value="x">${T('Type your own','Anota la tuya')}</option>`:''}</select></label>
+    ${thSer!=='NPT'?`<label>${T('Major Ø','Ø mayor')} (${metric?'mm':'in'})<input id="h-d" inputmode="decimal"></label>
+    <label>${metric?T('Pitch (mm)','Paso (mm)'):T('Threads per inch','Hilos por pulgada')}<input id="h-n" inputmode="decimal"></label>`:''}
+    ${classes.length?`<label>${T('Class','Clase')}<select id="h-c">${classes.map(c=>`<option value="${c}">${c} (${c.endsWith('A')?T('external','externa'):T('internal','interna')})</option>`).join('')}</select></label>`:''}
+  </div><div id="h-out"></div></div>`;
+  $('#h-ser').value=thSer;
+  $('#h-ser').addEventListener('change',e=>{ thSer=e.target.value; LS.set('thser',thSer); renderRosca(); });
+  const fill=()=>{ const v=$('#h-pre').value; if(v!=='x' && thSer!=='NPT' && list.length){ const t=list[+v]; $('#h-d').value=t[1]; $('#h-n').value=t[2]; } };
+  $('#h-pre').addEventListener('change',()=>{ fill(); calcRosca(); });
+  ['h-d','h-n','h-c'].forEach(i=>{ const e=$('#'+i); if(e) e.addEventListener('input',calcRosca); });
+  fill(); calcRosca();
+}
+const st=(label,v,d,u,sub)=>`<div class="stat"><small>${label}</small><b>${fmt(v,d)}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+function calcRosca(){
+  const out=$('#h-out');
+  if(thSer==='NPT'){
+    const r=NPTD[+$('#h-pre').value]||NPTD[0]; const D=r[1], n=r[2], L1=r[3], L2=r[4], p=1/n;
+    const E0=D-(0.05*D+1.1)*p, E1=E0+0.0625*L1, E2=E0+0.0625*L2;
+    out.innerHTML=`<h3 style="margin-top:0">NPT ${r[0]}-${n}</h3><div class="out">
+      ${st(T('Pipe OD (D)','OD del tubo (D)'),D,4)}
+      ${st(T('Threads per inch','Hilos por pulgada'),n,1)}
+      ${st(T('Pitch (in)','Paso (in)'),p,5)}
+      ${st(T('Pitch Ø at pipe end (E0)','Ø de paso en el extremo (E0)'),E0,5,'','D − (0.05 D + 1.1) × P')}
+      ${st(T('Pitch Ø at hand-tight plane (E1)','Ø de paso en plano a mano (E1)'),E1,5,'','E0 + 0.0625 × L1')}
+      ${st(T('Pitch Ø at end of effective thread (E2)','Ø de paso al fin de rosca efectiva (E2)'),E2,5,'','E0 + 0.0625 × L2')}
+      ${st(T('Hand-tight engagement (L1)','Enganche a mano (L1)'),L1,4)}
+      ${st(T('Effective thread length (L2)','Largo de rosca efectiva (L2)'),L2,4)}
+      ${st(T('Thread height (h)','Altura de rosca (h)'),0.8*p,5,'','0.8 × P')}
+    </div><p class="note">${T('Taper 1:16 on diameter (3/4 in per foot), 60° thread. E0 and E1 are the gauge numbers for the small end and the gauge plane. L1/L2 for sizes 1/16 to 3/4 were checked against published charts; 1 to 2 in are from the ASME B1.20.1 table and were not re-checked here. Drill sizes are in the Taps tab.','Conicidad 1:16 en diámetro (3/4 in por pie), rosca de 60°. E0 y E1 son las medidas del extremo pequeño y del plano de calibre. L1/L2 de 1/16 a 3/4 se verificaron con tablas publicadas; de 1 a 2 in vienen de la tabla ASME B1.20.1 y no se re-verificaron aquí. Las brocas están en la pestaña Machuelos.')}</p>`;
+    return;
+  }
+  const D=val('h-d'), n=val('h-n');
+  if(!(D>0)||!(n>0)){ out.innerHTML='<p class="note warn">'+T('Enter a major diameter and a pitch.','Anota un diámetro mayor y un paso.')+'</p>'; return; }
+  if(isUNfam(thSer)||thSer==='UNJ'){
+    const cls=$('#h-c').value, o=unThread(D,n,cls), isJ=thSer==='UNJ';
+    let html=`<h3 style="margin-top:0">${T('Basic (nominal) sizes','Medidas básicas (nominales)')}</h3><div class="out">
+      ${st(T('Pitch (in)','Paso (in)'),o.P,4)}
+      ${st(T('Major Ø basic','Ø mayor básico'),D,4)}
+      ${st(T('Pitch Ø basic','Ø de paso básico'),o.E,4,'', 'D − 0.6495 × P')}
+      ${isJ?st(T('Minor Ø (UNJ basic)','Ø menor (UNJ básico)'),D-0.97428*o.P,4,'', 'D − 0.9743 × P (0.5625 H)')
+        :st(T('Minor Ø, external (≈)','Ø menor externo (≈)'),o.minorExtBasic,4,'', 'D − 1.2269 × P')+st(T('Minor Ø, internal (min)','Ø menor interno (mín)'),o.minorIntMin,4,'', 'D − 1.0825 × P')}
+      ${st(T('Thread depth ext / int','Profundidad rosca ext / int'),o.extDepth,4,'', 'ext 0.6134 P · int '+fmt(o.intDepth,4))}
+      ${isJ?st(T('Root radius (external)','Radio de raíz (externa)'),0.15011*o.P,4,'', T('min; max ','mín; máx ')+fmt(0.18042*o.P,4)+' (0.15011–0.18042 P)'):''}
+    </div>`;
+    html+=`<h3>${T('Class','Clase')} ${isJ?'UNJ ':''}${cls} ${T('limits','límites')}</h3><div class="out">`;
+    if(o.ext){
+      if(!isJ) html+=st(T('Major Ø max','Ø mayor máx'),o.majMax,4)+st(T('Major Ø min','Ø mayor mín'),o.majMin,4);
+      html+=st(T('Pitch Ø max','Ø de paso máx'),o.pdMax,4)+st(T('Pitch Ø min','Ø de paso mín'),o.pdMin,4)
+        +st(T('Pitch Ø tolerance','Tolerancia Ø de paso'),o.pdTol,4)+(isJ?'':st(T('Allowance','Holgura (allowance)'),o.allow||0,4));
+      const W=0.57735*o.P;
+      html+=`</div><h3>${T('3-wire measurement','Medición con 3 alambres')}</h3><div class="out">
+        ${st(T('Best wire size','Alambre ideal'),W,4,'', '0.57735 × P')}
+        ${st(T('Over wires at pitch Ø max','Sobre alambres en Ø paso máx'),overWires(o.pdMax,o.P,W),4,'', 'M = E + 3W − 0.866 P')}
+        ${st(T('Over wires at pitch Ø min','Sobre alambres en Ø paso mín'),overWires(o.pdMin,o.P,W),4)}
+      </div><p class="note">${T('Wire formula ignores the lead-angle correction (small for fine threads). Check your wires with a micrometer first.','La fórmula de alambres ignora la corrección por ángulo de hélice (pequeña en roscas finas). Mide tus alambres con micrómetro primero.')}</p>`;
+    } else {
+      html+=st(isJ?T('Minor Ø min (UNJ basic)','Ø menor mín (UNJ básico)'):T('Minor Ø min (basic)','Ø menor mín (básico)'),isJ?D-0.97428*o.P:o.minorIntMin,4)
+        +st(T('Pitch Ø min','Ø de paso mín'),o.pdMin,4)+st(T('Pitch Ø max','Ø de paso máx'),o.pdMax,4)
+        +st(T('Pitch Ø tolerance','Tolerancia Ø de paso'),o.pdTol,4)+st(T('Major Ø min','Ø mayor mín'),o.majMin,4);
+      html+=`</div><p class="note warn">${T('Internal minor Ø max is not calculated here (the formula did not match the published tables for all sizes). Use the thread table or your tap maker’s drill size.','El Ø menor interno máximo no se calcula aquí (la fórmula no coincidió con las tablas publicadas en todos los tamaños). Usa la tabla de roscas o la broca recomendada por el fabricante del machuelo.')}</p>`;
+    }
+    if(isJ) html+=`<p class="note warn">${T('UNJ: only classes 3A / 3B exist. Pitch Ø limits here use the UN 3A/3B formulas and the minor uses the 0.5625 H basic height from ASME B1.15 / AS8879; the external minor and exact UNJ tolerances are not calculated: check the AS8879 table for aerospace work.','UNJ: solo existen las clases 3A / 3B. Los límites del Ø de paso usan las fórmulas UN 3A/3B y el menor usa la altura básica 0.5625 H de ASME B1.15 / AS8879; el menor externo y las tolerancias UNJ exactas no se calculan: revisa la tabla AS8879 para trabajo aeroespacial.')}</p>`;
+    html+=`<p class="note">${T('Pitch Ø tolerance uses the ASME B1.1 formula with length of engagement = D; 3A = 0.75 × the 2A tolerance, 2B = 1.3 ×, 3B = 0.975 ×; allowance (2A) = 0.3 × the 2A tolerance. Checked against published tables for 1/4-20; verify critical parts with a gage or the Machinery’s Handbook.','La tolerancia del Ø de paso usa la fórmula ASME B1.1 con longitud de enganche = D; 3A = 0.75 × la tolerancia 2A, 2B = 1.3 ×, 3B = 0.975 ×; holgura (2A) = 0.3 × la tolerancia 2A. Verificado contra tablas publicadas para 1/4-20; confirma piezas críticas con calibre o el Machinery’s Handbook.')}</p>`;
+    if(thSer==='UNS') html+=`<p class="note">${T('UNS = special diameter-pitch combination: same formulas as UN, type any major Ø and threads per inch.','UNS = combinación especial de diámetro y paso: mismas fórmulas que UN; anota cualquier Ø mayor e hilos por pulgada.')}</p>`;
+    out.innerHTML=html;
+  } else if(thSer==='UNM'){
+    const P=n;
+    out.innerHTML=`<h3 style="margin-top:0">${T('Basic UNM sizes (60°)','Medidas básicas UNM (60°)')}</h3><div class="out">
+      ${st(T('Pitch (mm)','Paso (mm)'),P,3)}
+      ${st(T('Threads per inch (≈)','Hilos por pulgada (≈)'),25.4/P,1)}
+      ${st(T('Major Ø (D)','Ø mayor (D)'),D,3)}
+      ${st(T('Pitch Ø (D2)','Ø de paso (D2)'),D-0.6495*P,3,'', 'D − 0.6495 × P')}
+      ${st(T('Minor Ø, internal (D1)','Ø menor interno (D1)'),D-0.96*P,3,'', 'D − 0.96 × P')}
+      ${st(T('Minor Ø, external (d3)','Ø menor externo (d3)'),D-1.15*P,3,'', 'D − 1.15 × P')}
+    </div><p class="note">${T('Basic sizes (checked against 0.30 and 0.35 UNM published values). Limits and tolerances come from ASME B1.10M tables: not calculated here.','Medidas básicas (verificadas contra los valores publicados de 0.30 y 0.35 UNM). Los límites y tolerancias vienen de las tablas ASME B1.10M: no se calculan aquí.')}</p>`;
+  } else {
+    const P=n;
+    out.innerHTML=`<h3 style="margin-top:0">${T('Basic ISO metric sizes (M profile, 60°)','Medidas básicas métricas ISO (perfil M, 60°)')}</h3><div class="out">
+      ${st(T('Pitch (mm)','Paso (mm)'),P,3)}
+      ${st(T('Major Ø (D)','Ø mayor (D)'),D,3)}
+      ${st(T('Pitch Ø (D2)','Ø de paso (D2)'),D-0.6495*P,3,'', 'D − 0.6495 × P')}
+      ${st(T('Minor Ø, internal (D1)','Ø menor interno (D1)'),D-1.0825*P,3,'', 'D − 1.0825 × P')}
+      ${st(T('Minor Ø, external (d3)','Ø menor externo (d3)'),D-1.2269*P,3,'', 'D − 1.2269 × P')}
+      ${st(T('Thread depth ext / int','Profundidad rosca ext / int'),0.6134*P,3,'', T('int ','int ')+fmt(0.5413*P,3))}
+    </div>
+    <p class="note">${T('Basic sizes only. Tolerance classes (6g / 6H) are not calculated here; use ISO 965 tables or a gage for those.','Solo medidas básicas. Las clases de tolerancia (6g / 6H) no se calculan aquí; usa las tablas ISO 965 o un calibre.')}</p>`;
+  }
+}
+
+/* ---------- Polygon ---------- */
+function renderPoligono(){
+  const el=$('#s-poligono');
+  el.innerHTML=`<h2>${T('Polygon points for a mill','Puntos de un polígono para fresadora')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Sides','Lados')}<input id="g-n" inputmode="numeric" value="6"></label>
+    <label>${T('Given measure','Medida dada')}<select id="g-m"><option value="af">${T('Across flats','Entre caras planas')}</option><option value="ac">${T('Across corners','Entre esquinas')}</option><option value="s">${T('Side length','Largo de un lado')}</option></select></label>
+    <label>${T('Value','Valor')}<input id="g-v" inputmode="decimal" value="0.500"></label>
+    <label>${T('Units','Unidades')}<select id="g-u"><option value="in">${T('Inches','Pulgadas')}</option><option value="mm">${T('Millimeters','Milímetros')}</option></select></label>
+    <label>${T('Center X','Centro X')}<input id="g-cx" inputmode="decimal" value="0"></label>
+    <label>${T('Center Y','Centro Y')}<input id="g-cy" inputmode="decimal" value="0"></label>
+    <label>${T('Orientation','Orientación')}<select id="g-o"><option value="flat">${T('Flat on top','Lado plano arriba')}</option><option value="vtx">${T('Corner at +X','Esquina en +X')}</option></select></label>
+    <label>${T('Extra rotation (°)','Giro extra (°)')}<input id="g-r" inputmode="decimal" value="0"></label>
+    <label>${T('Cutter Ø','Ø de la fresa')}<input id="g-td" inputmode="decimal" value="0.250"></label>
+    <label>${T('Toolpath','Trayectoria')}<select id="g-c"><option value="0">${T('On the line (no comp)','Sobre la línea (sin compensar)')}</option><option value="out">${T('Outside the part','Por fuera de la pieza')}</option><option value="in">${T('Inside (pocket)','Por dentro (bolsillo)')}</option></select></label>
+    <label>${T('Direction','Dirección')}<select id="g-dir"><option value="ccw">${T('Counter-clockwise (CCW)','Antihorario (CCW)')}</option><option value="cw">${T('Clockwise (CW)','Horario (CW)')}</option></select></label>
+    <label>${T('Total depth','Profundidad total')}<input id="g-z" inputmode="decimal" value="0.250"></label>
+    <label>${T('Depth per pass','Profundidad por pasada')}<input id="g-zs" inputmode="decimal" value="0.125"></label>
+    <label>${T('XY feed (per min)','Avance XY (por min)')}<input id="g-f" inputmode="decimal" value="10"></label>
+    <label>${T('Z feed (per min)','Avance Z (por min)')}<input id="g-fz" inputmode="decimal" value="4"></label>
+    <label>${T('Safe Z','Z seguro')}<input id="g-zr" inputmode="decimal" value="0.100"></label>
+  </div></div>
+  <div class="card"><div id="g-svg"></div><div class="out" id="g-out"></div>
+    <div class="scroll" style="margin-top:10px"><table><thead><tr><th>${T('Point','Punto')}</th><th class="n">X</th><th class="n">Y</th></tr></thead><tbody id="g-tab"></tbody></table></div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${T('G-code program (ISO / Fanuc)','Programa G-code (ISO / Fanuc)')}</h3>
+    <button class="btn" id="g-copy" type="button">${T('Copy','Copiar')}</button></div>
+    <pre id="g-code"></pre>
+    <p class="note">${T('Before running it, check the origin (G54), the direction and the units. It is a simple contour; for large pockets add passes toward the center.','Antes de correrlo revisa el origen (G54), la dirección y las unidades. Es un contorno simple; para bolsillos grandes agrega pasadas hacia adentro.')}</p></div>`;
+  $$('#s-poligono input,#s-poligono select').forEach(i=>i.addEventListener('input',calcPoli));
+  $('#g-copy').addEventListener('click',()=>{
+    const t=$('#g-code').textContent;
+    const done=()=>{ $('#g-copy').textContent=T('Copied','Copiado'); setTimeout(()=>$('#g-copy').textContent=T('Copy','Copiar'),1500); };
+    try{ navigator.clipboard.writeText(t).then(done,()=>{selectCode();}); }catch(e){ selectCode(); }
+  });
+  calcPoli();
+}
+function selectCode(){ const r=document.createRange(); r.selectNodeContents($('#g-code')); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $('#g-copy').textContent=T('Select and copy','Selecciona y copia'); }
+function calcPoli(){
+  const n=Math.round(val('g-n')), mode=$('#g-m').value, v=val('g-v'), cx=val('g-cx')||0, cy=val('g-cy')||0;
+  const td=val('g-td')||0, comp=$('#g-c').value, ccw=$('#g-dir').value==='ccw';
+  const dec=$('#g-u').value==='mm'?3:4;
+  if(!(n>=3)||!(v>0)){ $('#g-out').innerHTML='<p class="note warn">'+T('Enter at least 3 sides and a value greater than 0.','Pon al menos 3 lados y un valor mayor que 0.')+'</p>'; return; }
+  const R0=polyRadius(n,mode,v);
+  let R=R0;
+  if(comp==='out') R=R0+(td/2)/Math.cos(PI/n);
+  if(comp==='in') R=R0-(td/2)/Math.cos(PI/n);
+  const base = $('#g-o').value==='flat'? (90-180/n) : 0;
+  const start=base+(val('g-r')||0);
+  const pts=polyPoints(n,R,cx,cy,start,ccw);
+  const side=2*R0*Math.sin(PI/n), af=2*R0*Math.cos(PI/n);
+  $('#g-out').innerHTML=`<div class="stat"><small>${T('Across flats','Entre caras')}</small><b>${fmt(af,dec)}</b></div>
+   <div class="stat"><small>${T('Across corners','Entre esquinas')}</small><b>${fmt(2*R0,dec)}</b></div>
+   <div class="stat"><small>${T('Side length','Largo del lado')}</small><b>${fmt(side,dec)}</b></div>
+   <div class="stat"><small>${T('Toolpath radius','Radio de la trayectoria')}</small><b>${fmt(R,dec)}</b></div>`;
+  $('#g-tab').innerHTML=pts.map((p,i)=>`<tr><td>P${i+1}</td><td class="n">${fmt(p[0],dec)}</td><td class="n">${fmt(p[1],dec)}</td></tr>`).join('');
+  const ext=Math.max(R,R0)*1.35||1;
+  const sx=x=>((x-cx)/ext*120+150).toFixed(1), sy=y=>(150-(y-cy)/ext*120).toFixed(1);
+  const pathPts=pts.map(p=>sx(p[0])+','+sy(p[1])).join(' ');
+  const part=polyPoints(n,R0,cx,cy,start,ccw).map(p=>sx(p[0])+','+sy(p[1])).join(' ');
+  $('#g-svg').innerHTML=`<svg viewBox="0 0 300 300" width="260" height="260" role="img" aria-label="${T('Polygon preview','Vista previa del polígono')}">
+    <line x1="10" y1="150" x2="290" y2="150" stroke="currentColor" stroke-opacity=".2"/><line x1="150" y1="10" x2="150" y2="290" stroke="currentColor" stroke-opacity=".2"/>
+    <polygon points="${part}" fill="none" stroke="currentColor" stroke-width="2"/>
+    <polygon points="${pathPts}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4"/>
+    ${pts.map((p,i)=>`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="3.5" fill="var(--accent)"/><text x="${(+sx(p[0])+6)}" y="${(+sy(p[1])-6)}" font-size="11" fill="currentColor">${i+1}</text>`).join('')}
+  </svg><p class="note">${T('Solid line: part. Dashed line: path of the cutter center.','Línea sólida: pieza. Línea punteada: trayectoria del centro de la fresa.')}</p>`;
+  const zt=val('g-z')||0, zs=val('g-zs')||zt, f=val('g-f')||10, fz=val('g-fz')||4, zr=val('g-zr')||0.1;
+  const u=$('#g-u').value==='mm'?'G21':'G20';
+  const L=[]; L.push('%','O0001 (POLYGON '+n+' SIDES)',u+' G90 G54 G40 G80','M03 S0000 ('+T('SET RPM','PON LAS RPM')+')','G00 X'+fmt(pts[0][0],dec)+' Y'+fmt(pts[0][1],dec),'G00 Z'+fmt(zr,dec));
+  let z=0; const passes=[]; while(z<zt-1e-9){ z=Math.min(z+zs,zt); passes.push(z); if(passes.length>200) break; }
+  passes.forEach(zz=>{
+    L.push('G01 Z'+fmt(-zz,dec)+' F'+fmt(fz,1));
+    L.push('G01 X'+fmt(pts[0][0],dec)+' Y'+fmt(pts[0][1],dec)+' F'+fmt(f,1));
+    for(let i=1;i<pts.length;i++) L.push('G01 X'+fmt(pts[i][0],dec)+' Y'+fmt(pts[i][1],dec));
+    L.push('G01 X'+fmt(pts[0][0],dec)+' Y'+fmt(pts[0][1],dec));
+  });
+  L.push('G00 Z'+fmt(zr,dec),'M05','G28 G91 Z0','M30','%');
+  $('#g-code').textContent=L.join('\n');
+}
+
+/* ---------- G/M codes + collets ---------- */
+function renderCodigos(){
+  const el=$('#s-codigos');
+  const saved=LS.get('mnotes',{});
+  const lastM = LS.get('lastmach','hardinge');
+  el.innerHTML=`<h2>${T('G and M codes by machine','Códigos G y M por máquina')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Machine','Máquina')}<select id="x-m">${Object.keys(MACHINES).map(k=>`<option value="${k}">${X(MACHINES[k].n)}</option>`).join('')}</select></label>
+    <label>${T('Search code','Buscar código')}<input id="x-q" type="search" placeholder="${T('G76, thread…','G76, rosca…')}" autocomplete="off"></label>
+  </div><p class="note" id="x-ctl"></p>
+  <label style="margin-top:10px">${T('My notes for this machine (saved in this browser)','Mis notas de esta máquina (se guardan en este navegador)')}<textarea id="x-n" rows="5"></textarea></label></div>
+  <div class="card"><h3 style="margin-top:0">${T('Collet / chuck open and close','Abrir y cerrar collet / chuck')}</h3>
+    <p class="note" id="x-cst"></p>
+    <div class="scroll"><table><thead><tr><th>${T('Spindle','Husillo')}</th><th>${T('Open','Abrir')}</th><th>${T('Close','Cerrar')}</th></tr></thead><tbody id="x-col"></tbody></table></div>
+    <p class="note warn">${T('Test with no bar loaded and your hand away from the collet, in single block, before using it in a program. The fields are editable and saved in this browser.','Prueba sin barra cargada y con la mano lejos del collet, en bloque simple, antes de usarlo en un programa. Los campos se pueden editar y se guardan en este navegador.')}</p></div>
+  <div class="card" id="x-spec" style="display:none"></div>
+  <div class="card"><h3 style="margin-top:0">${T('G codes (Fanuc T-series base)','Códigos G (base Fanuc serie T)')}</h3><div class="scroll"><table><thead><tr><th>${T('Code','Código')}</th><th>${T('What it does','Qué hace')}</th></tr></thead><tbody id="x-g"></tbody></table></div>
+  <h3>${T('M codes','Códigos M')}</h3><div class="scroll"><table><thead><tr><th>${T('Code','Código')}</th><th>${T('What it does','Qué hace')}</th></tr></thead><tbody id="x-mm"></tbody></table></div>
+  <p class="note">${T('This is the Fanuc T-series base list. Each builder changes several M codes (bar feed, sub spindle, air, etc.) and some G codes need an active parameter. Write your machine’s codes in the notes box above.','Esta es la lista base de Fanuc serie T. Cada fabricante cambia varios códigos M (cambio de barra, sub husillo, aire, etc.) y algunos G requieren un parámetro activo. Anota los de tu máquina en el recuadro de arriba.')}</p></div>`;
+  $('#x-m').value = MACHINES[lastM]?lastM:'hardinge';
+  const draw=()=>{
+    const q=$('#x-q').value.toLowerCase();
+    const row=r=>[r[0],lang==='es'?r[2]:r[1]];
+    const f=r=>!q||(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q);
+    $('#x-g').innerHTML=GCODES.filter(f).map(row).map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
+    $('#x-mm').innerHTML=MCODES.filter(f).map(row).map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td></tr>`).join('');
+  };
+  const savedCol=LS.get('collets',{});
+  const drawCol=()=>{
+    const k=$('#x-m').value, c=COLLETS[k]||COLLETS.other, mine=savedCol[k]||{};
+    $('#x-cst').innerHTML=`<b class="${c.st==='u'?'warn':''}">${c.st==='s'?T('From your shop’s own list.','De la lista de tu taller.'):c.st==='f'?T('Found online: verify on your machine.','Encontrado en línea: verifica en tu máquina.'):T('Not verified: enter the codes from your manual or a working program.','Sin verificar: anota los códigos de tu manual o de un programa que funcione.')}</b> ${X(c.src)}`;
+    $('#x-col').innerHTML=c.rows.map((r,i)=>{
+      const o=(mine[i]&&mine[i].open!=null)?mine[i].open:r.open, cl=(mine[i]&&mine[i].close!=null)?mine[i].close:r.close;
+      return `<tr><td><b>${X(r.sp)}</b></td><td><input data-i="${i}" data-w="open" value="${o}" placeholder="M__" aria-label="${X(r.sp)} ${T('open','abrir')}" style="max-width:110px"></td><td><input data-i="${i}" data-w="close" value="${cl}" placeholder="M__" aria-label="${X(r.sp)} ${T('close','cerrar')}" style="max-width:110px"></td></tr>`;
+    }).join('');
+    $$('#x-col input').forEach(inp=>inp.addEventListener('input',e=>{
+      const kk=$('#x-m').value; savedCol[kk]=savedCol[kk]||{}; const i=e.target.dataset.i; savedCol[kk][i]=savedCol[kk][i]||{};
+      savedCol[kk][i][e.target.dataset.w]=e.target.value; LS.set('collets',savedCol);
+    }));
+  };
+  const drawSpec=()=>{
+    const k=$('#x-m').value, box=$('#x-spec');
+    const SP={
+      hanwha:{title:T('Hanwha: your shop’s codes','Hanwha: códigos de tu taller'),intro:T('Two channels: H1 = main (:1000), H2 = sub (:2000). The critical part is the H1/H2 synchronization (M5xx).','Dos canales: H1 = principal (:1000), H2 = sub (:2000). Lo crítico es la sincronización H1/H2 (M5xx).'),rows:HANWHA_M.concat(HANWHA_G),warn:T('Unconfirmed: M592–M597 transfer steps. G4 uses milliseconds here (seconds on Hardinge/B12).','Sin confirmar: pasos de transferencia M592–M597. G4 usa milisegundos aquí (segundos en Hardinge/B12).')},
+      hardinge:{title:T('Hardinge: your shop’s codes','Hardinge: códigos de tu taller'),intro:T('Conventional lathe, Fanuc-type control, no live tools, no bar feeder. X in diameter; U / W are increments; V = sub spindle.','Torno convencional, control tipo Fanuc, sin herramienta viva ni alimentador. X en diámetro; U / W son incrementos; V = sub husillo.'),rows:HARDINGE_M.concat(HARDINGE_G),rules:HARDINGE_RULES,warn:T('Unconfirmed: units of P and Q in G74/G75/G76 (the shop writes both forms: check the control setting).','Sin confirmar: unidades de P y Q en G74/G75/G76 (el taller escribe ambas formas: revisa el ajuste del control).')}
+      ,b12:{title:T('Citizen B12: your shop’s codes','Citizen B12: códigos de tu taller'),intro:T('Control manual plus 775 shop programs. Some codes only work on certain machines (B2 series, B12V, B12I): the list below says which.','Manual del control más 775 programas del taller. Algunos códigos solo funcionan en ciertas máquinas (serie B2, B12V, B12I): la lista dice cuáles.'),rows:B12_M.concat(B12_G),rules:B12_RULES,warn:T('Unconfirmed: program type of the B12-2 and B12-3; G76 P/Q decimals (manual says 4, B12-10 uses 6). M320/M330/M340 (parts catcher, B12I only) never appear on the 4 machines.','Sin confirmar: tipo de programa de la B12-2 y la B12-3; decimales de P/Q en G76 (el manual dice 4, la B12-10 usa 6). M320/M330/M340 (recogedor de piezas, solo B12I) nunca aparecen en las 4 máquinas.')}
+      ,mazak:{title:T('Mazak QT20: your shop’s codes','Mazak QT20: códigos de tu taller'),intro:T('Taken from 5 of your programs that already ran (O0132, O0033, O0034, O0035, O0036). ISO code, T0101 style tools.','Tomado de 5 de tus programas que ya corrieron (O0132, O0033, O0034, O0035, O0036). Código ISO, herramientas estilo T0101.'),rows:MAZAK_M.concat(MAZAK_G),rules:MAZAK_RULES,warn:T('Unconfirmed: sub spindle codes (none appear), exact G76 P/Q scale, and G54 (earlier note says it gave an invalid-code alarm, yet O0036 uses it).','Sin confirmar: códigos de sub husillo (no aparece ninguno), la escala exacta de P/Q en G76, y G54 (una nota anterior dice que dio alarma de código inválido, pero O0036 lo usa).')}
+    }[k];
+    if(!SP){ box.style.display='none'; box.innerHTML=''; return; }
+    const q=$('#x-q').value.toLowerCase(), f=r=>!q||(r[0]+' '+r[1]+' '+r[2]).toLowerCase().includes(q);
+    const rows=SP.rows.filter(f).map(r=>`<tr><td><b>${r[0]}</b></td><td>${lang==='es'?r[2]:r[1]}</td></tr>`).join('');
+    const rules=(SP.rules||[]).map(x=>{const p=x.split('|');return '<li>'+(lang==='es'?p[1]:p[0])+'</li>';}).join('');
+    box.style.display='block';
+    box.innerHTML=`<h3 style="margin-top:0">${SP.title}</h3><p class="note">${SP.intro}</p>
+      <div class="scroll"><table><thead><tr><th>${T('Code','Código')}</th><th>${T('What it does','Qué hace')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${rules?`<ul class="note" style="padding-left:18px;margin:10px 0 0">${rules}</ul>`:''}
+      <p class="note warn">${SP.warn}</p>`;
+  };
+  const load=()=>{
+    const k=$('#x-m').value; LS.set('lastmach',k); drawSpec();
+    const ctl=MACHINES[k].ctl; $('#x-ctl').textContent=ctl?T('Control: ','Control: ')+X(ctl):'';
+    $('#x-n').value = saved[k]!=null?saved[k]:X(MACHINES[k].note);
+    drawCol();
+  };
+  $('#x-m').addEventListener('change',load);
+  $('#x-q').addEventListener('input',()=>{draw();drawSpec();});
+  $('#x-n').addEventListener('input',e=>{ saved[$('#x-m').value]=e.target.value; LS.set('mnotes',saved); });
+  load(); draw();
+}
+
+/* ---------- Trig drawing: true-shape triangle that follows the numbers ---------- */
+/* P: {A,B,C} points in math coords (y up). vals: {a,b,c,A,B,C} or null (placeholder). given: keys typed by the user. rightAt: 'C' draws a square corner.
+   The scale is the biggest one at which the triangle AND its labels still fit inside the box. */
+function drawTriSVG(P,vals,given,rightAt,W,H){
+  W=W||340; H=H||220;
+  const K=['A','B','C'], g=new Set(given||[]);
+  const xs=K.map(k=>P[k][0]), ys=K.map(k=>P[k][1]);
+  const cx=(Math.min(...xs)+Math.max(...xs))/2, cy=(Math.min(...ys)+Math.max(...ys))/2;
+  const sub=(p,q)=>[p[0]-q[0],p[1]-q[1]], len=v=>Math.hypot(v[0],v[1]), nrm=v=>{const l=len(v)||1;return [v[0]/l,v[1]/l];};
+  const f1=n=>n.toFixed(1);
+  const lenTxt=v=>String(+v.toFixed(trUnit==='in'?4:3)), angTxt=v=>String(+v.toFixed(2))+'°';
+  const nb={A:['B','C'],B:['A','C'],C:['A','B']}, sides={a:['B','C'],b:['A','C'],c:['A','B']};
+  const build=sc=>{
+    const S={}; K.forEach(k=>S[k]=[(P[k][0]-cx)*sc,-(P[k][1]-cy)*sc]);
+    const G=[(S.A[0]+S.B[0]+S.C[0])/3,(S.A[1]+S.B[1]+S.C[1])/3];
+    const labels=[];
+    const add=(k,pos,d,val)=>{
+      const anchor=d[0]>0.35?'start':d[0]<-0.35?'end':'middle', w=11+(val==null?0:7.2*(val.length+1)), y=pos[1]+4+d[1]*5;
+      const x0=anchor==='start'?pos[0]:anchor==='end'?pos[0]-w:pos[0]-w/2;
+      labels.push({k,x:pos[0],y,anchor,val,x0,x1:x0+w,y0:y-12,y1:y+4});
+    };
+    K.forEach(k=>{
+      const u=nb[k].map(n=>nrm(sub(S[n],S[k]))), d=nrm([-(u[0][0]+u[1][0]),-(u[0][1]+u[1][1])]);
+      add(k,[S[k][0]+d[0]*14,S[k][1]+d[1]*14],d,(vals&&rightAt!==k)?angTxt(vals[k]):null);
+    });
+    Object.keys(sides).forEach(l=>{
+      const p=S[sides[l][0]], q=S[sides[l][1]], mid=[(p[0]+q[0])/2,(p[1]+q[1])/2], e=sub(q,p), far=S[K.find(k=>!sides[l].includes(k))];
+      let d=nrm([-e[1],e[0]]); if(d[0]*(mid[0]-far[0])+d[1]*(mid[1]-far[1])<0) d=[-d[0],-d[1]];
+      add(l,[mid[0]+d[0]*13,mid[1]+d[1]*13],d,vals?lenTxt(vals[l]):null);
+    });
+    const bx=[...K.map(k=>S[k][0]),...labels.flatMap(l=>[l.x0,l.x1])], by=[...K.map(k=>S[k][1]),...labels.flatMap(l=>[l.y0,l.y1])];
+    return {S,G,labels,x0:Math.min(...bx),x1:Math.max(...bx),y0:Math.min(...by),y1:Math.max(...by)};
+  };
+  const w0=Math.max(...xs)-Math.min(...xs)||1, h0=Math.max(...ys)-Math.min(...ys)||1;
+  let lo=0, hi=Math.min(W/w0,H/h0);
+  for(let i=0;i<40;i++){ const mid=(lo+hi)/2, L=build(mid); if(L.x1-L.x0<=W-10&&L.y1-L.y0<=H-10) lo=mid; else hi=mid; }
+  const L=build(Math.max(lo,1e-6)), S=L.S;
+  const tx=W/2-(L.x0+L.x1)/2, ty=H/2-(L.y0+L.y1)/2;
+  let out=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${T('Triangle drawn to scale','Triángulo dibujado a escala')}" style="max-width:100%;height:auto;color:var(--ink)"><g transform="translate(${f1(tx)} ${f1(ty)})"${vals?'':' opacity=".55"'}>`;
+  out+=`<polygon points="${K.map(k=>f1(S[k][0])+','+f1(S[k][1])).join(' ')}" fill="var(--soft)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`;
+  K.forEach(k=>{
+    const e1=sub(S[nb[k][0]],S[k]), e2=sub(S[nb[k][1]],S[k]), u1=nrm(e1), u2=nrm(e2), lim=0.32*Math.min(len(e1),len(e2));
+    if(rightAt===k){
+      const q=Math.min(14,lim);
+      out+=`<path d="M${f1(S[k][0]+u1[0]*q)},${f1(S[k][1]+u1[1]*q)} L${f1(S[k][0]+(u1[0]+u2[0])*q)},${f1(S[k][1]+(u1[1]+u2[1])*q)} L${f1(S[k][0]+u2[0]*q)},${f1(S[k][1]+u2[1]*q)}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+    } else {
+      const r=Math.min(26,lim), cr=u1[0]*u2[1]-u1[1]*u2[0];
+      out+=`<path d="M${f1(S[k][0]+u1[0]*r)},${f1(S[k][1]+u1[1]*r)} A${f1(r)},${f1(r)} 0 0 ${cr>0?1:0} ${f1(S[k][0]+u2[0]*r)},${f1(S[k][1]+u2[1]*r)}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+    }
+  });
+  L.labels.forEach(l=>{
+    const on=g.has(l.k);
+    out+=`<text x="${f1(l.x)}" y="${f1(l.y)}" text-anchor="${l.anchor}" fill="${on?'var(--accent)':'currentColor'}"><tspan font-family="IBM Plex Sans,sans-serif" font-size="16" font-weight="700">${l.k}</tspan>${l.val==null?'':`<tspan font-family="IBM Plex Mono,monospace" font-size="12" font-weight="${on?700:500}"> ${l.val}</tspan>`}</text>`;
+  });
+  return out+'</g></svg>';
+}
+function drawRightSVG(r,given){        // r: solveRight result or null
+  const a=r?r.a:0.6, b=r?r.b:1;
+  return drawTriSVG({A:[0,0],C:[b,0],B:[b,a]},r,given,'C');
+}
+function drawAnySVG(o,given,W,H){      // o: one solution or null
+  let P;
+  if(o){ const A=o.A*D2R; P={A:[0,0],B:[o.c,0],C:[o.b*Math.cos(A),o.b*Math.sin(A)]}; }
+  else P={A:[0,0],B:[1,0],C:[0.45,0.8]};
+  return drawTriSVG(P,o,given,null,W,H);
+}
+/* ---------- Trig ---------- */
+let trMode=LS.get('trmode','right'); if(!['right','any','fn'].includes(trMode)) trMode='right';
+let trUnit=LS.get('trunit','in'); if(trUnit!=='mm') trUnit='in';
+function trErr(r){
+  const M={
+    nan:T('One of the values is not a number.','Uno de los valores no es un número.'),
+    pos:T('Sides and angles must be greater than 0.','Lados y ángulos deben ser mayores que 0.'),
+    angs:T('Give one angle and one side. Two angles alone do not work.','Da un ángulo y un lado. Con dos ángulos solos no se puede.'),
+    ang90:T('In a right triangle, A and B must be less than 90°.','En un triángulo rectángulo, A y B deben ser menores que 90°.'),
+    hyp:T('The hypotenuse c must be longer than the other side.','La hipotenusa c debe ser más larga que el otro lado.'),
+    noside:T('At least one side is needed. Angles alone give the shape, not the size.','Falta al menos un lado. Solo con ángulos se tiene la forma, no el tamaño.'),
+    sum:T('The angles add up to 180° or more.','Los ángulos suman 180° o más.'),
+    tri:T('These sides cannot make a triangle: the two short ones must add up to more than the long one.','Con estos lados no se forma un triángulo: los dos cortos deben sumar más que el largo.'),
+    nosol:T('No triangle fits these values.','Ningún triángulo cumple con estos valores.')
+  };
+  if(r.err==='few') return T(`Fill ${r.need} values (you have ${r.n}). Leave the rest empty.`,`Llena ${r.need} valores (tienes ${r.n}). Deja los demás vacíos.`);
+  if(r.err==='many') return T(`Too many values: fill only ${r.need} (you have ${r.n}). Clear the extra ones.`,`Son demasiados: llena solo ${r.need} (tienes ${r.n}). Borra los que sobran.`);
+  return M[r.err]||'';
+}
+const trLen=v=>{ const inch=trUnit==='in'; return `<b>${fmt(v,inch?4:3)}</b><small class="alt">${fmt(inch?v*25.4:v/25.4,inch?3:4)} ${inch?'mm':'in'}</small>`; };
+const trAng=a=>`<b>${fmt(a,4)}°</b><small class="alt">${fmtDMS(a)}</small>`;
+const trStat=(label,inner)=>`<div class="stat"><small>${label}</small>${inner}</div>`;
+const trRd=(id,ang)=>{ const raw=$('#'+id).value.trim(); if(!raw) return null; return ang?parseAngle(raw):parseNum(raw); };
+const trSq=()=>trUnit==='in'?'in²':'mm²';
+function trStatsFor(o,labels){
+  const u=trUnit;
+  return ['a','b','c'].map(l=>trStat(labels[l],trLen(o[l]))).join('')+
+    ['A','B','C'].filter(l=>o[l]!=null).map(l=>trStat(labels[l],trAng(o[l]))).join('')+
+    trStat(T('Area','Área')+' ('+trSq()+')','<b>'+fmt(o.area,trUnit==='in'?4:2)+'</b>')+
+    trStat(T('Perimeter','Perímetro')+' ('+u+')','<b>'+fmt(o.per,trUnit==='in'?4:3)+'</b>');
+}
+function renderTrig(){
+  const el=$('#s-trig');
+  const e=T('empty','vacío');
+  const sideIn=(p,l,lab,v)=>`<label>${lab}<input id="${p}-${l}" inputmode="decimal" autocomplete="off" placeholder="${e}" value="${v}"></label>`;
+  const angIn=(p,l,lab,v)=>`<label>${lab}<input id="${p}-${l}" inputmode="text" autocomplete="off" placeholder="${e}" value="${v}"></label>`;
+  const aLab=T('angle (° or ° \' ")','ángulo (° o ° \' ")');
+  el.innerHTML=`<h2>${T('Trig calculator','Calculador trigonométrico')}</h2>
+  <div class="row" style="margin-bottom:10px;justify-content:space-between">
+    <div class="chips" id="tg-modes">
+      <button type="button" class="chip" data-m="right">${T('Right triangle','Triángulo rectángulo')}</button>
+      <button type="button" class="chip" data-m="any">${T('Any triangle','Cualquier triángulo')}</button>
+      <button type="button" class="chip" data-m="fn">${T('Sin / Cos / Tan','Sen / Cos / Tan')}</button>
+    </div>
+    <label style="flex-direction:row;align-items:center;gap:6px" id="tg-ulab">${T('Sides in','Lados en')}
+      <select id="tg-u" style="width:auto"><option value="in">${T('inches','pulgadas')}</option><option value="mm">mm</option></select></label>
+  </div>
+
+  <div id="tg-right">
+   <div class="card">
+    <div class="row" style="align-items:flex-start">
+     <div id="tgr-svg" style="flex:0 0 auto;max-width:100%"></div>
+     <div style="flex:1;min-width:230px"><div class="grid">
+      ${sideIn('tgr','a',T('a · side opposite A','a · lado opuesto a A'),'')}
+      ${sideIn('tgr','b',T('b · side next to A','b · lado junto a A'),'1')}
+      ${sideIn('tgr','c',T('c · hypotenuse','c · hipotenusa'),'')}
+      ${angIn('tgr','A',T('A · ','A · ')+aLab,'30')}
+      ${angIn('tgr','B',T('B · ','B · ')+aLab,'')}
+     </div>
+     <div class="row" style="margin-top:10px"><button class="btn ghost" type="button" id="tgr-clr">${T('Clear','Borrar')}</button></div></div>
+    </div>
+    <p class="note">${T('Fill exactly 2 values and leave the rest empty. At least one must be a side. The right angle is at the bottom right.','Llena exactamente 2 valores y deja los demás vacíos. Al menos uno debe ser un lado. El ángulo recto está abajo a la derecha.')}</p>
+    <p class="note">${T('Sizes are as in the drawing. Lathe: b = length along Z, a = change per side in X. The X you program in diameter is 2 × a.','Las medidas son como en el dibujo. Torno: b = largo en Z, a = cambio por lado en X. La X que programas en diámetro es 2 × a.')}</p>
+   </div>
+   <div class="card"><div id="tgr-msg"></div><div class="out" id="tgr-out"></div>
+    <p class="note" id="tgr-extra"></p></div>
+  </div>
+
+  <div id="tg-any">
+   <div class="card">
+    <div class="row" style="align-items:flex-start">
+     <div id="tgo-svg" style="flex:0 0 auto;max-width:100%;display:flex;flex-direction:column;gap:6px"></div>
+     <div style="flex:1;min-width:230px"><div class="grid">
+      ${sideIn('tgo','a',T('a · side opposite A','a · lado opuesto a A'),'3')}
+      ${sideIn('tgo','b',T('b · side opposite B','b · lado opuesto a B'),'4')}
+      ${sideIn('tgo','c',T('c · side opposite C','c · lado opuesto a C'),'5')}
+      ${angIn('tgo','A','A · '+aLab,'')}
+      ${angIn('tgo','B','B · '+aLab,'')}
+      ${angIn('tgo','C','C · '+aLab,'')}
+     </div>
+     <div class="row" style="margin-top:10px"><button class="btn ghost" type="button" id="tgo-clr">${T('Clear','Borrar')}</button></div></div>
+    </div>
+    <p class="note">${T('Fill exactly 3 values and leave the rest empty. At least one must be a side. Each side is opposite the angle with the same letter.','Llena exactamente 3 valores y deja los demás vacíos. Al menos uno debe ser un lado. Cada lado está frente al ángulo de la misma letra.')}</p>
+   </div>
+   <div class="card"><div id="tgo-msg"></div><div id="tgo-out"></div></div>
+  </div>
+
+  <div id="tg-fn">
+   <div class="card"><h3 style="margin-top:0">${T('Angle → sin, cos, tan','Ángulo → sen, cos, tan')}</h3>
+    <div class="grid"><label>${T('Angle (° or ° \' ")','Ángulo (° o ° \' ")')}<input id="tgf-a" inputmode="text" autocomplete="off" value="30"></label></div>
+    <div class="out" id="tgf-out"></div></div>
+   <div class="card"><h3 style="margin-top:0">${T('Value → angle','Valor → ángulo')}</h3>
+    <div class="grid">
+     <label>${T('Function','Función')}<select id="tgf-fn"><option value="sin">${T('sin','sen')}</option><option value="cos">cos</option><option value="tan">tan</option></select></label>
+     <label>${T('Value','Valor')}<input id="tgf-v" inputmode="decimal" autocomplete="off" value="0.5"></label>
+    </div>
+    <div class="out" id="tgf-iout"></div></div>
+  </div>`;
+
+  $('#tg-u').value=trUnit;
+  const showMode=()=>{
+    $$('#tg-modes .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===trMode?'true':'false'));
+    ['right','any','fn'].forEach(m=>{ $('#tg-'+m).style.display=m===trMode?'block':'none'; });
+    $('#tg-ulab').style.display=trMode==='fn'?'none':'flex';
+  };
+  $$('#tg-modes .chip').forEach(b=>b.addEventListener('click',()=>{ trMode=b.dataset.m; LS.set('trmode',trMode); showMode(); }));
+  $('#tg-u').addEventListener('change',()=>{ trUnit=$('#tg-u').value; LS.set('trunit',trUnit); calcR(); calcO(); });
+
+  const labR={a:T('Side a','Lado a'),b:T('Side b','Lado b'),c:T('Hypotenuse c','Hipotenusa c'),A:T('Angle A','Ángulo A'),B:T('Angle B','Ángulo B'),C:T('Angle C','Ángulo C')};
+  const calcR=()=>{
+    const k={}; ['a','b','c'].forEach(l=>k[l]=trRd('tgr-'+l,false)); ['A','B'].forEach(l=>k[l]=trRd('tgr-'+l,true));
+    const r=solveRight(k), msg=$('#tgr-msg');
+    const gv=['a','b','c','A','B'].filter(l=>k[l]!=null&&isFinite(k[l]));
+    if(r.err){ msg.innerHTML='<p class="note warn" style="margin:0">'+trErr(r)+'</p>'; $('#tgr-out').innerHTML=''; $('#tgr-extra').textContent=''; $('#tgr-svg').innerHTML=drawRightSVG(null,[]); return; }
+    msg.innerHTML='';
+    $('#tgr-svg').innerHTML=drawRightSVG(r,gv);
+    r.C=90;
+    $('#tgr-out').innerHTML=trStatsFor(r,labR);
+    $('#tgr-extra').textContent=T('Slope a / b = ','Pendiente a / b = ')+fmt(r.a/r.b*100,2)+' %   ·   tan A = '+fmt(r.a/r.b,5)+'   ·   '+T('2 × a = ','2 × a = ')+fmt(2*r.a,trUnit==='in'?4:3)+' '+trUnit;
+  };
+  const calcO=()=>{
+    const k={}; ['a','b','c'].forEach(l=>k[l]=trRd('tgo-'+l,false)); ['A','B','C'].forEach(l=>k[l]=trRd('tgo-'+l,true));
+    const labO=Object.assign({},labR,{c:T('Side c','Lado c')});
+    const r=solveTri(k), msg=$('#tgo-msg'), out=$('#tgo-out');
+    const gv=['a','b','c','A','B','C'].filter(l=>k[l]!=null&&isFinite(k[l]));
+    if(r.err){ msg.innerHTML='<p class="note warn" style="margin:0">'+trErr(r)+'</p>'; out.innerHTML=''; $('#tgo-svg').innerHTML=drawAnySVG(null,[]); return; }
+    $('#tgo-svg').innerHTML=r.sols.map(o=>(r.sols.length>1?'<div class="note" style="margin:0">'+T('Solution ','Solución ')+(r.sols.indexOf(o)+1)+'</div>':'')+drawAnySVG(o,gv,r.sols.length>1?280:340,r.sols.length>1?180:220)).join('');
+    msg.innerHTML= r.sols.length>1 ? '<p class="note warn" style="margin:0">'+T('Two different triangles fit these values (side-side-angle case). Both are shown.','Dos triángulos distintos cumplen con estos valores (caso lado-lado-ángulo). Se muestran los dos.')+'</p>' : '';
+    out.innerHTML=r.sols.map((o,i)=>(r.sols.length>1?'<h3>'+T('Solution ','Solución ')+(i+1)+'</h3>':'')+'<div class="out">'+trStatsFor(o,labO)+'</div>').join('');
+  };
+  const f6=v=>(!isFinite(v)||Math.abs(v)>1e9)?'∞':fmt(v,6);
+  const calcF=()=>{
+    const a=parseAngle($('#tgf-a').value), o=$('#tgf-out');
+    if(a==null||!isFinite(a)){ o.innerHTML='<p class="note warn">'+T('Type an angle.','Escribe un ángulo.')+'</p>'; }
+    else {
+      const r=a*D2R, s=Math.sin(r), c=Math.cos(r), t=Math.abs(c)<1e-12?Infinity:s/c;
+      const inv=v=>Math.abs(v)<1e-12?Infinity:1/v;
+      o.innerHTML=trStat(T('Angle','Ángulo'),trAng(a))+trStat(T('Radians','Radianes'),'<b>'+fmt(r,6)+'</b>')+
+        trStat(T('sin','sen'),'<b>'+f6(s)+'</b>')+trStat('cos','<b>'+f6(c)+'</b>')+trStat('tan','<b>'+f6(t)+'</b>')+
+        trStat('cot','<b>'+f6(inv(t))+'</b>')+trStat('sec','<b>'+f6(inv(c))+'</b>')+trStat('csc','<b>'+f6(inv(s))+'</b>');
+    }
+    const fn=$('#tgf-fn').value, v=parseNum($('#tgf-v').value), io=$('#tgf-iout');
+    if(!isFinite(v)){ io.innerHTML='<p class="note warn">'+T('Type a number.','Escribe un número.')+'</p>'; return; }
+    if((fn==='sin'||fn==='cos')&&Math.abs(v)>1){ io.innerHTML='<p class="note warn">'+T('Sin and cos are always between −1 and 1.','El seno y el coseno siempre están entre −1 y 1.')+'</p>'; return; }
+    const ang=(fn==='sin'?Math.asin(v):fn==='cos'?Math.acos(v):Math.atan(v))*R2D;
+    io.innerHTML=trStat(T('Angle','Ángulo'),trAng(ang))+trStat(T('Complement (90° − angle)','Complemento (90° − ángulo)'),trAng(90-ang));
+  };
+  $$('#tg-right input').forEach(i=>i.addEventListener('input',calcR));
+  $$('#tg-any input').forEach(i=>i.addEventListener('input',calcO));
+  $$('#tg-fn input,#tg-fn select').forEach(i=>i.addEventListener('input',calcF));
+  $('#tgr-clr').addEventListener('click',()=>{ $$('#tg-right input').forEach(i=>i.value=''); calcR(); $('#tgr-b').focus(); });
+  $('#tgo-clr').addEventListener('click',()=>{ $$('#tg-any input').forEach(i=>i.value=''); calcO(); $('#tgo-a').focus(); });
+  showMode(); calcR(); calcO(); calcF();
+}
+
+/* ---------- Parameters by machine (from the user's own DeepSeek chats, Jun–Nov 2026) ----------
+   st: 'ok' = the user confirmed it worked · 'seen' = value seen on the machine or info, not tested · 'open' = not solved yet.
+   Only values the user reported or saw on screen; meanings that could not be confirmed are marked as such. */
+const PARAMS = {
+ hardinge:{n:'Hardinge Conquest T51SP',ctl:['GE Fanuc 18-T · values from the parameter backup (Parameters_HARDINGE.TXT)','GE Fanuc 18-T · valores del respaldo de parámetros (Parameters_HARDINGE.TXT)'],items:[
+  {p:'1004 #1 · 1001 · 0000',st:'seen',t:['Units of this machine (read this first)','Unidades de esta máquina (lee esto primero)'],
+   v:['1004#1 ISC = 1 (IS-C) · 1001 INM = 0 (metric machine) · 0000#2 INI = 1 (inch programs).','1004#1 ISC = 1 (IS-C) · 1001 INM = 0 (máquina métrica) · 0000#2 INI = 1 (programas en pulgada).'],
+   d:['Position parameters (1240–1243, 1320/1321) count in 0.0001 mm: 1" = 254,000. In the program, P/Q without a decimal point count in 0.00001" (that is why G76 P4500 = .045").','Los parámetros de posición (1240–1243, 1320/1321) cuentan en 0.0001 mm: 1" = 254,000. En el programa, P/Q sin punto decimal cuentan en 0.00001" (por eso G76 P4500 = .045").']},
+  {p:'1020',st:'seen',t:['Axis order in the parameter columns','Orden de ejes en las columnas de los parámetros'],
+   v:['A1 = X · A2 = Z · A3 = C · A4 = Y · A5 = A','A1 = X · A2 = Z · A3 = C · A4 = Y · A5 = A'],
+   d:['','']},
+  {p:'1240',st:'seen',t:['1st reference point (machine home)','1er punto de referencia (cero máquina)'],
+   v:['X 3810000 · Z 5842000 · Y 5979160 · A −25','X 3810000 · Z 5842000 · Y 5979160 · A −25'],
+   d:['Do not change. The 3810000 you saw before is this parameter, not 1241.','No lo cambies. El 3810000 que habías visto es este parámetro, no el 1241.']},
+  {p:'1241',st:'ok',t:['G30 position (2nd reference point)','Posición de G30 (2º punto de referencia)'],
+   v:['X 3466264 · Z 2810594 · Y 5850000','X 3466264 · Z 2810594 · Y 5850000'],
+   d:['Moved the G30 W0 position by subtracting 101,600 from Z and it worked (Sep 2026). With this machine’s units, 101,600 = 0.4", not 4". For 1" use 254,000 (calculator below).','Moviste la posición de G30 W0 restando 101,600 en Z y quedó bien (sep 2026). Con las unidades de esta máquina, 101,600 = 0.4", no 4". Para 1" usa 254,000 (calculadora abajo).']},
+  {p:'1242',st:'seen',t:['G30 P3 position (3rd reference point)','Posición de G30 P3 (3er punto de referencia)'],
+   v:['All 0 (free).','Todo en 0 (libre).'],
+   d:['Free for special cases. Call it with G30 P3. Set a safe machine position first and test with low rapid.','Libre para casos especiales. Se llama con G30 P3. Primero ponle una posición segura y prueba con rápido bajo.']},
+  {p:'1320 / 1321',st:'seen',t:['Soft travel limits: 1320 = + side, 1321 = − side','Límites de recorrido por software: 1320 = lado +, 1321 = lado −'],
+   v:['1320: X 3860000 · Z 5900000 · Y 6000000 — 1321: X 727456 · Z 0 · Y 600000','1320: X 3860000 · Z 5900000 · Y 6000000 — 1321: X 727456 · Z 0 · Y 600000'],
+   d:['Same units as 1241 (1" = 254,000).','Mismas unidades que 1241 (1" = 254,000).']},
+  {p:'4083',st:'seen',t:['Spindle parameter (DeepSeek said accel/decel; not confirmed)','Parámetro de husillo (DeepSeek dijo aceleración; no confirmado)'],
+   v:['S1 = 30, S2 = 30 (original). 4082 = 10/10 · 4084 = 30/30 · 4085 = 30/30.','S1 = 30, S2 = 30 (original). 4082 = 10/10 · 4084 = 30/30 · 4085 = 30/30.'],
+   d:['The backup shows it back at the original value. Changing it to 90 did not stop alarm 414; the cause was the power supply module.','El respaldo lo muestra en su valor original. Cambiarlo a 90 no quitó la alarma 414; la causa fue el módulo de fuente.']},
+  {p:'4077',st:'seen',t:['Spindle parameter (meaning not confirmed)','Parámetro de husillo (significado no confirmado)'],
+   v:['S1 = 3787, S2 = 0 (original).','S1 = 3787, S2 = 0 (original).'],
+   d:['Leave it as it is.','Déjalo como está.']},
+  {p:'5101 · 5114 · 5139 · 5200 · 5213',st:'seen',t:['Canned cycle parameters (to compare with the Hanwha)','Parámetros de ciclos fijos (para comparar con la Hanwha)'],
+   v:['5101 = 00001100 (#2 RTR = 1) · 5114 = 0 · 5139 = 400 · 5140 = 400 · 5200 = 00000000 (PCP = 0) · 5213 = 0','5101 = 00001100 (#2 RTR = 1) · 5114 = 0 · 5139 = 400 · 5140 = 400 · 5200 = 00000000 (PCP = 0) · 5213 = 0'],
+   d:['Here G83 backs out fully on each peck (RTR = 1). 5139 = 400 = .0040" G74/G75 retract.','Aquí el G83 sale completo en cada picoteo (RTR = 1). 5139 = 400 = .0040" de retroceso en G74/G75.']},
+  {p:'1815',st:'seen',t:['Absolute position (alarm 300 APC)','Posición absoluta (alarma 300 APC)'],
+   v:['X, Z, Y = 00110000 (APC = 1, APZ = 1: reference established).','X, Z, Y = 00110000 (APC = 1, APZ = 1: referencia establecida).'],
+   d:['If alarm 300 shows: ZRN mode, rapid override low, hold +Z, then +X, then +Y. If APZ drops to 0 and it does not come back, call service.','Si sale la alarma 300: modo ZRN, override de rápido bajo, mantén +Z, luego +X, luego +Y. Si el APZ se va a 0 y no regresa, llama a servicio.']},
+  {p:'3204 #0 (PAR)',st:'seen',t:['Typing ( ) without ( ) keys','Escribir ( ) sin teclas de ( )'],
+   v:['3204 = 00000100 → PAR = 0 (not changed).','3204 = 00000100 → PAR = 0 (sin cambiar).'],
+   d:['1 = the [ ] keys type ( ). Without touching parameters: EDIT → OPRT → ▶ → C-EXT.','1 = las teclas [ ] escriben ( ). Sin tocar parámetros: EDIT → OPRT → ▶ → C-EXT.']},
+  {p:'PMC TIMER T00 / T02',st:'open',t:['Way-lube oil pump timers (PLC)','Timers de la bomba de aceite de guías (PLC)'],
+   v:['Original: T00 = 1776, T02 = 1968, T04 = 3456, T06 = 1968.','Original: T00 = 1776, T02 = 1968, T04 = 3456, T06 = 1968.'],
+   d:['Not in the CNC parameter backup: PLC timers are saved separately (PMCPRM). Values are in milliseconds (1968 = 2 s); DeepSeek multiplied by 48 by mistake (8750 = 8.75 s, 1250 = 1.25 s). Not confirmed these timers run the pump. To edit: PMCPRM → SETTING → RAM WRITE ENABLE = 1, then back to 0.','No vienen en el respaldo de parámetros del CNC: los timers del PLC se guardan aparte (PMCPRM). Los valores están en milisegundos (1968 = 2 s); DeepSeek multiplicó por 48 por error (8750 = 8.75 s, 1250 = 1.25 s). No está confirmado que estos timers manejen la bomba. Para editar: PMCPRM → SETTING → RAM WRITE ENABLE = 1, luego regresa a 0.']},
+  {p:'G76 P (2nd block)',st:'ok',t:['Thread cycle that cut only .002 per pass','Ciclo de rosca que cortaba solo .002 por pasada'],
+   v:['P450 → P4500 fixed it.','P450 → P4500 lo arregló.'],
+   d:['P is the thread height without a decimal point. On this machine it counts in 0.00001" (IS-C), so P4500 = .045".','P es la altura del hilo sin punto decimal. En esta máquina cuenta en 0.00001" (IS-C), así que P4500 = .045".']},
+  {p:'Lube',st:'ok',t:['Only JOG works in machine mode','Solo deja JOG en modo máquina'],
+   v:['Fix: fill the way-lube oil.','Arreglo: llenar el aceite de guías.'],
+   d:['With low lube the PLC blocks MDI and AUTO.','Con poco aceite el PLC bloquea MDI y AUTO.']},
+  {p:'414 / 401 / 761',st:'ok',t:['Servo alarm 414 when the sub spindle or turret accelerates','Alarma servo 414 al acelerar el subhusillo o la torreta'],
+   v:['Fix: replaced a power supply module.','Arreglo: cambié un módulo de fuente de poder.'],
+   d:['One input wire (L2) was loose. Not a parameter problem.','Un cable de entrada (L2) estaba flojo. No era problema de parámetros.']}
+ ]},
+ hanwha:{n:'Hanwha Swiss (≈ 1995)',ctl:'Fanuc 18i-T',items:[
+  {p:'5139',st:'ok',t:['G74 / G75 retract (default)','Retroceso de G74 / G75 (por defecto)'],
+   v:['100','100'],
+   d:['G75 cut-off with peck works: “G75 R0.005 ;” then “G75 X-0.1 P200 F… ;” = peck every .020" and retract .005" (Nov 2026). The R in the program overrides 5139. No Q for cut-off.','El G75 de tronzado con picoteo funciona: “G75 R0.005 ;” y luego “G75 X-0.1 P200 F… ;” = picotea cada .020" y retrocede .005" (nov 2026). La R del programa manda sobre el 5139. Sin Q para tronzar.']},
+  {p:'5101 #2 (RTR)',st:'open',t:['G83 type: 0 = short retract (chip break), 1 = back out to R each peck','Tipo de G83: 0 = retroceso corto (rompe viruta), 1 = sale hasta R en cada picoteo'],
+   v:['0','0'],
+   d:['G83 did not peck. Not confirmed solved. On the Hardinge RTR = 1 (backs out fully each peck): try the same here.','El G83 no picoteaba. No confirmado como resuelto. En la Hardinge RTR = 1 (sale completo en cada picoteo): prueba lo mismo aquí.']},
+  {p:'5114',st:'open',t:['G83 retract distance (used when RTR = 0)','Distancia de retroceso de G83 (se usa con RTR = 0)'],
+   v:['0','0'],
+   d:['With 0 there is no retract, so it looks like it does not peck. Try a small value (e.g. 100) or set RTR = 1. Q without decimal point.','Con 0 no hay retroceso, por eso parece que no picotea. Prueba un valor chico (ej. 100) o pon RTR = 1. Q sin punto decimal.']},
+  {p:'5200 #5 (PCP)',st:'open',t:['Peck tapping type (G88 / rigid tapping)','Tipo de machueleado con picoteo (G88 / rígido)'],
+   v:['Not recorded.','Sin anotar.'],
+   d:['0 = short retract set by 5213. 1 = back to R. G88 still did not peck after changes.','0 = retroceso corto según el 5213. 1 = regresa a R. El G88 siguió sin picotear después de los cambios.']},
+  {p:'5213',st:'open',t:['Peck tapping retract distance','Distancia de retroceso del machueleado con picoteo'],
+   v:['0','0'],
+   d:['It is a distance, not an on/off switch (e.g. 100 = .0100").','Es una distancia, no un interruptor (ej. 100 = .0100").']},
+  {p:'Q',st:'ok',t:['Alarm “illegal decimal point”','Alarma “illegal decimal point”'],
+   v:['Write Q without a decimal point.','Escribe Q sin punto decimal.'],
+   d:['Q and P in canned cycles count in the smallest unit (0.0001").','Q y P en los ciclos cuentan en la unidad mínima (0.0001").']}
+ ]},
+ b12:{n:'Citizen / Cincom B12 (≈ 1997)',ctl:'Fanuc',items:[
+  {p:'X8.4',st:'open',t:['Input that may be the low-pressure signal','Entrada que podría ser la señal de presión baja'],
+   v:['Stayed 0 when the collet opened.','Se quedó en 0 al abrir el collet.'],
+   d:['Not confirmed. Check it while dropping the pressure.','No confirmado. Revísala mientras bajas la presión.']},
+  {p:'D0344',st:'seen',t:['PLC data that matches the pressure counter on screen','Dato del PLC que coincide con el contador de presión en pantalla'],
+   v:['23 (the machine stops above 10).','23 (la máquina para arriba de 10).'],
+   d:['Goal: also stop at 5 or less. A G-code macro cannot read D addresses; it needs a ladder change.','Meta: que también pare en 5 o menos. Un macro de G-code no puede leer direcciones D; necesita cambio en el ladder.']},
+  {p:'8551',st:'seen',t:['PMC window for macros','Ventana PMC para macros'],
+   v:['Does not exist (jumps to 8600).','No existe (salta al 8600).'],
+   d:['So macros cannot read the PLC here.','Por eso los macros no pueden leer el PLC aquí.']},
+  {p:'Macro B',st:'open',t:['Macro variables (#1 = .001)','Variables macro (#1 = .001)'],
+   v:['Alarm 009 ILLEGAL ADDRESS INPUT.','Alarma 009 ILLEGAL ADDRESS INPUT.'],
+   d:['Custom Macro B option looks not installed. 7200 is not the switch here. Needs Citizen / Fanuc service.','La opción Custom Macro B parece no estar instalada. Aquí el 7200 no es el interruptor. Necesita servicio de Citizen / Fanuc.']},
+  {p:'5139',st:'open',t:['G74 / G75 retract','Retroceso de G74 / G75'],
+   v:['0','0'],
+   d:['G75 gives “improper G code”. A 0 here does not explain that alarm by itself; Citizen may have the cycle blocked.','El G75 da “improper G code”. Un 0 aquí no explica esa alarma por sí solo; Citizen puede tener el ciclo bloqueado.']},
+  {p:'OPR #13',st:'seen',t:['OPR’S PANEL option 13: INT. CHK CAN','Opción 13 del OPR’S PANEL: INT. CHK CAN'],
+   v:['Interference check cancel.','Cancela la revisión de interferencia.'],
+   d:['Leave it off unless you know why you need it.','Déjalo apagado a menos que sepas para qué lo ocupas.']}
+ ]},
+ mazak:{n:'Mazak QT20',ctl:['ISO code (Mazatrol control)','Código ISO (control Mazatrol)'],items:[
+  {p:'G54',st:'open',t:['Work offsets G54–G59','Desplazamientos de trabajo G54–G59'],
+   v:['Alarm: invalid code.','Alarma: código inválido.'],
+   d:['The “F94” parameter was not found. Used G50 W… + M98 instead.','No se encontró el parámetro “F94”. Se usó G50 W… + M98.']},
+  {p:'G50 W',st:'open',t:['Shift for several parts per bar','Desplazamiento para varias piezas por barra'],
+   v:['The shift is lost when the tool call (T0202) is read.','El desplazamiento se pierde al leer la llamada de herramienta (T0202).'],
+   d:['Not solved. Removing G30 U0 W0 did not help.','Sin resolver. Quitar G30 U0 W0 no ayudó.']},
+  {p:'M98 … L',st:'seen',t:['Subprogram repeats','Repeticiones de subprograma'],
+   v:['L up to 9999 (not tested).','L hasta 9999 (sin probar).'],
+   d:['When sending, the control cut the file at M30: put the subprogram as its own O number.','Al mandar el programa, el control cortaba en M30: pon el subprograma como su propio número O.']}
+ ]},
+ feeders:{n:['Bar feeders','Alimentadores de barra'],ctl:'Ikura Seiki · LNS Express 220',items:[
+  {p:'Ikura',st:'open',t:['Ikura Seiki: “bar doesn’t move between”','Ikura Seiki: “bar doesn’t move between”'],
+   v:['No parameter found.','No se encontró parámetro.'],
+   d:['Check the pusher collet and the sensors first.','Revisa primero el collet del empujador y los sensores.']},
+  {p:'LNS 220',st:'seen',t:['LNS Express 220: slow start-up “servo motor parameter update… 81”','LNS Express 220: arranque lento “servo motor parameter update… 81”'],
+   v:['No fix recorded.','Sin arreglo anotado.'],
+   d:['','']}
+ ]}
+};
+const PST={ok:['✅ Worked','✅ Funcionó'],seen:['👁 Seen / info','👁 Visto / info'],open:['⏳ Not solved','⏳ Sin resolver']};
+function renderParam(){
+  const el=$('#s-param');
+  const mine=LS.get('pvals',{});
+  let pm=LS.get('pmach','hardinge'); if(!PARAMS[pm]) pm='hardinge';
+  el.innerHTML=`<h2>${T('Parameters by machine','Parámetros por máquina')}</h2>
+  <div class="card">
+    <div class="chips" id="pa-m">${Object.keys(PARAMS).map(k=>`<button type="button" class="chip" data-m="${k}">${X(PARAMS[k].n)}</button>`).join('')}</div>
+    <div class="grid" style="margin-top:10px">
+      <label>${T('Search','Buscar')}<input id="pa-q" type="search" autocomplete="off" placeholder="${T('1241, G75, lube…','1241, G75, aceite…')}"></label>
+      <label>${T('Show','Mostrar')}<select id="pa-f"><option value="all">${T('All','Todos')}</option><option value="ok">${X(PST.ok)}</option><option value="seen">${X(PST.seen)}</option><option value="open">${X(PST.open)}</option></select></label>
+    </div>
+    <p class="note" id="pa-ctl"></p>
+  </div>
+  <div id="pa-list"></div>
+  <div class="card"><h3 style="margin-top:0">${T('Parameter value calculator (G30, travel limits)','Calculadora de valor de parámetro (G30, límites)')}</h3>
+    <div class="grid">
+      <label>${T('Current value','Valor actual')}<input id="pc-v" inputmode="numeric" value="2810594"></label>
+      <label>${T('Move (in)','Mover (in)')}<input id="pc-d" inputmode="decimal" value="4"></label>
+      <label>${T('Direction','Dirección')}<select id="pc-s"><option value="-1">${T('Subtract (−)','Restar (−)')}</option><option value="1">${T('Add (+)','Sumar (+)')}</option></select></label>
+      <label>${T('Parameter unit','Unidad del parámetro')}<select id="pc-u">
+        <option value="254000">0.0001 mm (1" = 254,000) · Hardinge</option><option value="25400">0.001 mm (1" = 25,400)</option>
+        <option value="10000">0.0001" (1" = 10,000)</option><option value="100000">0.00001" (1" = 100,000)</option></select></label>
+    </div><div class="out" id="pc-out"></div>
+    <p class="note">${T('Not sure of the unit? Jog the axis 1.0000" and watch how much the machine-coordinate number changes. The Hardinge is 0.0001 mm (parameter 1004#1 = 1 in its backup).','¿No sabes la unidad? Mueve el eje 1.0000" con la manivela y mira cuánto cambia el número de coordenada de máquina. La Hardinge es 0.0001 mm (parámetro 1004#1 = 1 en su respaldo).')}</p></div>
+  <div class="card"><h3 style="margin-top:0">${T('How to change a Fanuc parameter (all machines)','Cómo cambiar un parámetro Fanuc (todas las máquinas)')}</h3>
+    <ol class="note" style="padding-left:18px;margin:0">
+      <li>${T('Photo or back up the parameter first, and write the original value in the box of that row.','Primero toma foto o respaldo del parámetro y apunta el valor original en el cuadro de esa fila.')}</li>
+      <li>${T('MDI mode → OFFSET/SETTING → PWE = 1 (alarm 100 is normal).','Modo MDI → OFFSET/SETTING → PWE = 1 (la alarma 100 es normal).')}</li>
+      <li>${T('SYSTEM → PARAM → type the number → NO.SRH → type the value → INPUT.','SYSTEM → PARAM → escribe el número → NO.SRH → escribe el valor → INPUT.')}</li>
+      <li>${T('Bits: #7 is on the left and #0 on the right; count from right to left.','Bits: el #7 está a la izquierda y el #0 a la derecha; se cuenta de derecha a izquierda.')}</li>
+      <li>${T('PWE = 0, RESET. Some parameters need power off/on.','PWE = 0, RESET. Algunos parámetros piden apagar y prender.')}</li>
+      <li>${T('PLC timers and keep relays (PMCPRM) use a different lock: PMCPRM → SETTING → RAM WRITE ENABLE = 1, then back to 0.','Los timers y keep relays del PLC (PMCPRM) tienen otro candado: PMCPRM → SETTING → RAM WRITE ENABLE = 1, luego regresa a 0.')}</li>
+    </ol>
+    <p class="note warn">${T('These come from your chats with DeepSeek. Only rows marked “Worked” were confirmed on the machine. Meanings marked “not confirmed” need the Fanuc manual.','Esto viene de tus chats con DeepSeek. Solo las filas marcadas “Funcionó” se confirmaron en la máquina. Los significados marcados “no confirmado” necesitan el manual Fanuc.')}</p></div>`;
+  const draw=()=>{
+    const M=PARAMS[pm], q=$('#pa-q').value.trim().toLowerCase(), f=$('#pa-f').value;
+    $$('#pa-m .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===pm?'true':'false'));
+    $('#pa-ctl').textContent=T('Control: ','Control: ')+X(M.ctl);
+    const items=M.items.filter(it=>(f==='all'||it.st===f)&&(!q||[it.p,it.t[0],it.t[1],it.v[0],it.v[1],it.d[0],it.d[1]].join(' ').toLowerCase().includes(q)));
+    $('#pa-list').innerHTML=items.length?items.map(it=>{
+      const key=pm+'|'+it.p;
+      return `<div class="card pa"><div class="row" style="justify-content:space-between;align-items:baseline;gap:8px">
+        <b class="pa-n">${it.p}</b><span class="pa-st pa-${it.st}">${X(PST[it.st])}</span></div>
+        <div class="pa-t">${X(it.t)}</div>
+        <p class="pa-v">${X(it.v)}</p>
+        ${X(it.d)?`<p class="note" style="margin-top:4px">${X(it.d)}</p>`:''}
+        <label style="margin-top:8px">${T('My value on the machine (saved in this browser)','Mi valor en la máquina (se guarda en este navegador)')}<input data-k="${key.replace(/"/g,'&quot;')}" value="${(mine[key]||'').replace(/"/g,'&quot;')}" autocomplete="off"></label></div>`;
+    }).join(''):`<div class="card"><p class="note" style="margin:0">${T('Nothing matches.','No hay coincidencias.')}</p></div>`;
+    $$('#pa-list input[data-k]').forEach(i=>i.addEventListener('input',()=>{ mine[i.dataset.k]=i.value; LS.set('pvals',mine); }));
+  };
+  $$('#pa-m .chip').forEach(b=>b.addEventListener('click',()=>{ pm=b.dataset.m; LS.set('pmach',pm); $('#pa-q').value=''; draw(); }));
+  $('#pa-q').addEventListener('input',draw); $('#pa-f').addEventListener('input',draw);
+  const calc=()=>{
+    const v=parseNum($('#pc-v').value), d=parseNum($('#pc-d').value), s=+$('#pc-s').value, u=+$('#pc-u').value;
+    if(!isFinite(v)||!isFinite(d)){ $('#pc-out').innerHTML='<p class="note warn">'+T('Enter the current value and the distance.','Pon el valor actual y la distancia.')+'</p>'; return; }
+    const delta=Math.round(d*u);
+    $('#pc-out').innerHTML=`<div class="stat"><small>${T('Change','Cambio')}</small><b>${s<0?'−':'+'}${delta.toLocaleString('en-US')}</b></div>
+      <div class="stat"><small>${T('New value to enter','Nuevo valor a poner')}</small><b>${Math.round(v+s*delta)}</b></div>`;
+  };
+  $$('#s-param .card input[id^="pc-"],#s-param select[id^="pc-"]').forEach(i=>i.addEventListener('input',calc));
+  draw(); calc();
+}
+
+/* ---------- Converter ---------- */
+function renderConv(){
+  const el=$('#s-conv');
+  el.innerHTML=`<h2>${T('Converter','Conversor')}</h2>
+  <div class="card"><div class="grid">
+    <label>${T('Value (fraction, decimal or mm, e.g. 7/32 or 5.5mm)','Valor (fracción, decimal o mm, ej. 7/32 o 5.5mm)')}<input id="v-x" inputmode="decimal" value="7/32"></label>
+  </div><div class="out" id="v-out"></div></div>
+  <div class="card"><h3 style="margin-top:0">${T('Threads per inch ↔ pitch','Hilos por pulgada ↔ paso')}</h3>
+  <div class="grid"><label>${T('Threads per inch','Hilos por pulgada')}<input id="v-t" inputmode="decimal" value="20"></label><label>${T('Metric pitch (mm)','Paso métrico (mm)')}<input id="v-p" inputmode="decimal" value="1.5"></label></div>
+  <div class="out" id="v-tout"></div></div>`;
+  const a=()=>{
+    const x=parseLen($('#v-x').value);
+    $('#v-out').innerHTML=isFinite(x)?`<div class="stat"><small>${T('Inches','Pulgadas')}</small><b>${fmt(x,4)}</b></div><div class="stat"><small>${T('Millimeters','Milímetros')}</small><b>${fmt(x*25.4,3)}</b></div>
+      <div class="stat"><small>${T('Closest fraction (1/64)','Fracción más cercana (1/64)')}</small><b>${fracName(Math.round(x*64),64)}"</b></div>`:'';
+    const t=val('v-t'), p=val('v-p');
+    $('#v-tout').innerHTML=`<div class="stat"><small>${T('Pitch (in)','Paso (in)')}</small><b>${fmt(1/t,4)}</b></div><div class="stat"><small>${T('Pitch (mm)','Paso (mm)')}</small><b>${fmt(25.4/t,3)}</b></div>
+      <div class="stat"><small>${T('Pitch','Paso')} ${fmt(p,2)} mm = ${T('threads/in','hilos/pulg')}</small><b>${fmt(25.4/p,2)}</b></div>`;
+  };
+  ['v-x','v-t','v-p'].forEach(i=>$('#'+i).addEventListener('input',a)); a();
+}
+
+/* ===================== START ===================== */
+(function init(){
+  const main=$('#main');
+  TABS.forEach(([id])=>{ const s=document.createElement('section'); s.className='tab'; s.id='s-'+id; s.setAttribute('role','tabpanel'); main.appendChild(s); });
+  $('#langbtn').addEventListener('click',()=>setLang(lang==='en'?'es':'en'));
+  const hash=(location.hash||'').replace('#','');
+  curTab = TABS.some(t=>t[0]===hash)?hash:LS.get('tab','torneado');
+  renderAll();
+  window.addEventListener('hashchange',()=>{ const x=location.hash.replace('#',''); if(TABS.some(t=>t[0]===x)) show(x); });
+})();
+
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+</script>
+</body>
+</html>
